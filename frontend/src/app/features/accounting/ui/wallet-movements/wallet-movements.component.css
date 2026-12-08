@@ -1,0 +1,425 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ledger {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+/* The title and its help button, side by side. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+}
+
+.title generic-icon {
+  color: var(--accent-primary-fill);
+}
+
+.count {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) 10rem 11rem;
+  gap: var(--space-2);
+  align-items: end;
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.filters.has-range {
+  grid-template-columns: minmax(10rem, 1fr) 10rem 11rem 9.5rem 9.5rem;
+}
+
+/* Credits or debits, on a line of its own under the fields: it never squeezes them. */
+.direction {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-surface-alt);
+  border-block: 1px solid var(--border-subtle);
+}
+
+/* The coins figures on a line of their own, wrapping when they do not fit (200 % zoom, phones). */
+.stats {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.tot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.clear {
+  margin-left: auto;
+}
+
+.up {
+  color: var(--good);
+}
+
+.down {
+  color: var(--urgent);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.totals-failed,
+.xp-incomplete {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.state {
+  padding: var(--space-4);
+}
+
+.day {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.day-label {
+  margin: 0;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.day-net {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Each row is one grid that its line and its detail share as subgrids: the detail lines its
+ * fields up under the title and its amount under the amounts of the list by construction,
+ * whatever width the icon or the button column take.
+ */
+.row {
+  --row-pad: var(--space-4);
+  --ico-size: 2.25rem;
+
+  /* Minimum width of the button column, so the amounts of every row end at the same place. */
+  --more-width: 7rem;
+
+  display: grid;
+
+  /* The button column grows if a translation of its label does not fit, so it never covers the amount. */
+  grid-template-columns:
+    var(--ico-size) minmax(0, 1fr) auto
+    minmax(var(--more-width), max-content);
+  column-gap: var(--space-3);
+  padding-inline: var(--row-pad);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row.open {
+  background: var(--bg-surface-alt);
+}
+
+.line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-2);
+}
+
+.ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ico-size);
+  height: var(--ico-size);
+  background: color-mix(in srgb, var(--cf) 16%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--cf) 45%, transparent);
+  border-radius: var(--radius-control);
+}
+
+.ico.coins {
+  --cf: var(--accent-gold-fill);
+}
+
+.ico.lives {
+  --cf: var(--accent-danger-fill);
+}
+
+/* The XP is Roadmap's, and its row reads with the same accent as the XP card. */
+.ico.xp {
+  --cf: var(--accent-primary-fill);
+
+  color: var(--accent-primary);
+}
+
+.ico.items {
+  --cf: var(--accent-primary-fill);
+}
+
+.main {
+  min-width: 0;
+}
+
+.name,
+.meta {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A challenge title can be long (and wider with OpenDyslexic): the name wraps instead of being cut. */
+.name {
+  overflow: visible;
+  color: var(--text-primary);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.amount {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A transaction that moved several resources stacks one line per resource, right-aligned. */
+.amount .part {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The total balance (or "Sin cambios") under the amount: secondary, so the amount reads first. */
+.balance,
+.unchanged {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+}
+
+/* While the detail is open the amount is shown there, so the line only keeps its place. */
+.row.open .amount {
+  visibility: hidden;
+}
+
+.amount-field {
+  grid-column: 3;
+  justify-self: end;
+  margin: 0;
+  text-align: right;
+}
+
+/* One line per resource, each with the symbol of what moved. */
+.amount-field dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.more {
+  justify-self: end;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.chevron {
+  transition: transform 0.2s var(--ease-out);
+}
+
+[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Detail under the line: the fields in the column of the title, the amount in the one of the amounts. */
+.detail {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-3);
+  align-items: start;
+  padding-block: var(--space-3) var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: var(--space-3) var(--space-5);
+  min-width: 0;
+  margin: 0;
+}
+
+.detail div {
+  min-width: 0;
+}
+
+.detail dt {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detail dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-ui);
+  overflow-wrap: anywhere;
+}
+
+/* The item bought: its sprite beside its name. */
+.detail .item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 8rem;
+  font-weight: 600;
+}
+
+.pager {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+@media (width < 900px) {
+  .filters,
+  .filters.has-range {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 560px) {
+  .row {
+    --row-pad: var(--space-3);
+
+    grid-template-columns: var(--ico-size) minmax(0, 1fr) auto;
+  }
+
+  .more {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  /* No room to indent on a phone: the fields take the whole row and the amount goes below them. */
+  .fields,
+  .amount-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 400px) {
+  .filters,
+  .filters.has-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

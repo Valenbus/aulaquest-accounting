@@ -1,0 +1,36 @@
+@startuml
+title Baja de una cuenta con holds de monedas pendientes
+
+participant "Cursos" as C
+queue "courses.events" as K
+participant "Baja de cuenta\n(dominio de cuentas)" as B
+participant "CoinHoldDeactivationAdapter" as D
+database "student_accounts\ncoin_holds" as DB
+database "outbox_events" as O
+participant "AuditLogger" as A
+queue "accounting.events" as KA
+participant "Mercado" as M
+
+C -> K : STUDENT_UNENROLLED
+K -> B : desmatriculación
+activate B
+note right of B : transacción de la baja,\ncon la cuenta ya bloqueada
+B -> D : releaseForDeactivation(cuenta, contexto)
+D -> DB : lockPendingByAccount(cuenta)
+loop por cada hold PENDING
+  D -> DB : hold RELEASED (ACCOUNT_DEACTIVATED)\nreservedBalance -= amount
+  D -> O : INSERT HOLD_RELEASED\n(correlationId nulo)
+end
+alt reservedBalance no quedó en 0
+  D -[#red]-> B : CRITICAL: se revierte la baja\n(el reintento corre en una transacción nueva)
+else cuadra y liberó al menos un hold
+  D -> A : record HOLDS_RELEASED_BY_DEACTIVATION\n(cuenta, motivo, cuántos)
+end
+B -> DB : is_active = false
+B -> B : commit
+deactivate B
+note over A : la línea de auditoría sale con el commit,\nnunca si la baja se revierte
+O -> KA : relay publica
+KA -> M : HOLD_RELEASED (lo resuelve por holdId)
+
+@enduml

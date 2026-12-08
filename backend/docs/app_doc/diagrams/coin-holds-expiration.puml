@@ -1,0 +1,37 @@
+@startuml
+title Vencimiento de holds por TTL
+
+participant "CoinHoldExpirationScheduler\n(cada 45 s)" as J
+participant "CoinHoldExpirationServiceImpl" as S
+database "student_accounts\ncoin_holds" as DB
+database "outbox_events" as O
+participant "AuditLogger" as A
+participant "CoinHoldMetrics" as MT
+queue "accounting.events" as K
+participant "Mercado" as M
+
+J -> DB : findExpiredPendingIds(ahora, lote)\n(transacción corta)
+DB --> J : ids de holds PENDING vencidos
+
+loop por cada hold, en su propia transacción\n(REQUIRES_NEW, READ COMMITTED)
+  J -> S : expireHold(holdId)
+  S -> DB : lee el hold sin lock\n(solo para saber la cuenta)
+  S -> DB : lock de la cuenta y después del hold
+  alt un confirm o un release ganó el lock
+    S --> J : false (skipped)
+  else sigue PENDING y vencido
+    S -> DB : hold RELEASED (TTL_EXPIRED)\nreservedBalance -= amount
+    S -> O : INSERT HOLD_EXPIRED
+    S -> A : record HOLD_EXPIRE\n(sale con el commit)
+    S --> J : true (expired)
+  end
+  note right of J : si falla, se loguea y el hold\nqueda PENDING para la corrida siguiente
+end
+
+J -> MT : runCompleted(listados, vencidos, fallidos)
+O -> K : relay publica HOLD_EXPIRED
+K -> M : HOLD_EXPIRED
+
+note over M, J : Un HOLD_CONFIRM_REQUESTED posterior recibe HOLD_REJECTED (INVALID_HOLD_STATE).\nNunca se escribe en el ledger: liberar no debita.
+
+@enduml

@@ -1,0 +1,117 @@
+<!-- Focus enters the popup when it opens, so its title is read, and Tab stays inside it. -->
+<section
+  #panel
+  tabindex="-1"
+  class="popup"
+  [class.above]="above()"
+  [attr.data-align]="align()"
+  role="dialog"
+  aria-labelledby="inventory-popup-title"
+  cdkTrapFocus
+>
+  <generic-button
+    class="popup-close"
+    variant="quiet"
+    size="sm"
+    [iconOnly]="true"
+    [ariaLabel]="'accounting.inventory.detailClose' | t"
+    (click)="closed.emit()"
+  >
+    <generic-icon name="close" [size]="16" />
+  </generic-button>
+  <div class="popup-body">
+    <span class="popup-art" aria-hidden="true">
+      <app-item-icon-3d
+        [kind]="item().art.kind"
+        [tier]="item().art.tier"
+        [variant]="item().art.variant ?? 'default'"
+        [size]="40"
+      />
+      @if (usableInExams()) {
+        <span class="exam-mark">{{ 'accounting.slot.examMark' | t }}</span>
+      }
+    </span>
+    <div class="info-text">
+      <h2 id="inventory-popup-title" class="popup-title">
+        {{ 'accounting.inventory.detailTitle' | t }}
+      </h2>
+      <b>{{ item().name }}</b>
+      <span class="scope-row">
+        <generic-badge [tone]="section().tone" [appearance]="section().appearance" size="sm">
+          {{ section().labelKey | t }}
+        </generic-badge>
+        @if (usableInExams()) {
+          <generic-badge tone="neutral" appearance="outline" size="sm">
+            {{ 'accounting.inventory.exams.badge' | t }}
+          </generic-badge>
+        }
+        <span class="muted">
+          @if (from() === 'pool') {
+            {{
+              (free() === 1
+                ? 'accounting.inventory.freeUnitsOne'
+                : 'accounting.inventory.freeUnits'
+              ) | t: { count: free() }
+            }}
+          } @else {
+            {{ 'accounting.inventory.inBackpack' | t }}
+          }
+        </span>
+      </span>
+      @if (scopeDescriptionKey(); as key) {
+        <span class="muted">{{ key | t }}</span>
+      }
+      <span class="muted">
+        {{
+          (usableInExams()
+            ? 'accounting.inventory.exams.usable'
+            : 'accounting.inventory.exams.notUsable'
+          ) | t
+        }}
+      </span>
+      @if (description(); as text) {
+        <span>{{ text }}</span>
+      }
+      @if (uses(); as count) {
+        <span class="muted">
+          {{ 'accounting.inventory.uses' | t: { left: count.left, max: count.max } }}
+        </span>
+      }
+      @if (ttlText(); as ttl) {
+        <span class="muted">{{ ttl }}</span>
+      }
+      @if (noSlotReason(); as reason) {
+        <span class="muted">{{ reason }}</span>
+      }
+    </div>
+  </div>
+  @if (from() === 'pool') {
+    <generic-button
+      variant="primary"
+      size="sm"
+      [block]="true"
+      [disabled]="saving() || noSlotReason() !== null"
+      (click)="equip.emit()"
+    >
+      {{ 'accounting.inventory.equip' | t }}
+    </generic-button>
+  } @else {
+    <generic-button
+      variant="ghost"
+      size="sm"
+      [block]="true"
+      [destructive]="true"
+      [disabled]="saving()"
+      (click)="remove.emit()"
+    >
+      {{ 'accounting.inventory.remove' | t }}
+    </generic-button>
+  }
+
+  <!-- The mascot peeks up from the bottom edge of the popup, cut by it. -->
+  @if (mascotKind() !== 'NONE') {
+    <div class="peek">
+      <app-platform-mascot class="mascot" [kind]="mascotKind()" [mood]="mood()" />
+    </div>
+  }
+</section>

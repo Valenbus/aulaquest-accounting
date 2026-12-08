@@ -1,0 +1,39 @@
+@startuml
+title Meta colectiva: devolución de los aportes
+
+participant "Mercado" as M
+queue "accounting.events" as K
+participant "HoldCommandsInboundHandler\n+ HoldEventListener\n+ HoldCommandParser" as L
+participant "HoldCommandProcessor" as HP
+participant "CommandReplyProcessor" as CR
+participant "HoldTransactionServiceImpl" as HT
+database "processed_events" as PE
+database "student_accounts\ncoin_holds" as DB
+database "outbox_events" as O
+
+note over M, O : Mercado elige el motivo:\nCOLLECTIVE_GOAL_NOT_REACHED (la meta no llegó y el profesor configuró la devolución),\nCOLLECTIVE_CANCELLED (la meta se canceló) o COLLECTIVE_LATE_CONTRIBUTION (el aporte llegó tarde).\nSi el profesor configuró que las monedas se pierden, no hay devolución:\nse cobra el lote con settlement = GOAL_FORFEITED (diagrama del cobro en lote).\nCada comando corre en la transacción READ COMMITTED de CommandReplyProcessor.
+
+loop un comando por cada aporte que se devuelve
+  M -> K : HOLD_RELEASE_REQUESTED\n(holdId, motivo colectivo)
+  K -> L : onCommand(envelope)
+  L -> L : el motivo está entre los que acepta de Mercado\n(no controla que corresponda al tipo de orden)
+  L -> HP : process(context, Release)
+  HP -> CR : process(...)
+  activate CR
+  CR -> PE : registerIfAbsent(eventId) = 1
+  CR -> HT : releaseHold(holdId, motivo)
+  HT -> DB : lock de la cuenta y después del hold
+  HT -> HT : requirePending\n(si no, INVALID_HOLD_STATE)
+  HT -> DB : reservedBalance -= amount\nhold RELEASED con el motivo
+  note right of HT : totalBalance no cambia:\nsin asiento, liberar nunca debita
+  CR -> O : INSERT HOLD_RELEASED\n(key studentId:courseId del aportante)
+  CR -> PE : guarda la respuesta
+  CR -> CR : commit
+  deactivate CR
+  O -> K : relay publica
+  K -> M : HOLD_RELEASED (releaseReason = el motivo)
+end
+
+note over M, O : Accounting no libera por orden: un aporte que Mercado no nombra queda PENDING\nhasta que lo libera el job de vencimiento (HOLD_EXPIRED). Un aporte ya cobrado\no ya liberado recibe HOLD_REJECTED (INVALID_HOLD_STATE) y no cambia nada.
+
+@enduml

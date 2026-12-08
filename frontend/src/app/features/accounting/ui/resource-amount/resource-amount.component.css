@@ -1,0 +1,26 @@
+:host {
+  display: inline-flex;
+}
+
+.amount {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.symbol {
+  display: inline-flex;
+  flex: none;
+}
+
+.up {
+  color: var(--good);
+}
+
+/* Softer than the urgent red, so it stays readable in both themes; the sign says it too. */
+.down {
+  color: color-mix(in srgb, var(--urgent) 65%, var(--text-primary));
+}

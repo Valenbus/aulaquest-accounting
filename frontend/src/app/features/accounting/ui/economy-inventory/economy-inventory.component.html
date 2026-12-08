@@ -1,0 +1,270 @@
+<div class="inventory" [class.menu-layout]="menuLayout()" cdkDropListGroup>
+  <!-- The same backpack in both layouts; the menu draws it above its strip, the screen after the list. -->
+  <ng-template #suitcaseTpl>
+    <app-inventory-suitcase
+      class="suitcase"
+      [label]="backpackLabel()"
+      [horizontal]="menuLayout()"
+      [backpack]="course().backpack"
+      [model]="backpackModel()"
+      [stashMove]="stashMove()"
+      [usedLabel]="equippedLabel()"
+      [used]="placedCount()"
+      [capacity]="capacity"
+      [rows]="suitcaseRows()"
+      [saving]="saving()"
+      [idle]="nothingToEquip()"
+      [status]="suitcaseStatus()"
+      [canEnter]="canEnterSlot"
+      (dropped)="dropOnSlot($event)"
+      (picked)="pickFromSlot($event)"
+      (removed)="quickRemove($event)"
+      (placed)="placePicked($event.row, $event.index)"
+      (chosen)="chooseSlot($event.row, $event.index)"
+      (dragStarted)="dragStarted($event)"
+      (dragEnded)="dragEnded()"
+    />
+  </ng-template>
+  @if (menuLayout()) {
+    <ng-container [ngTemplateOutlet]="suitcaseTpl" />
+    <section
+      class="catalog catalog-flat"
+      [attr.aria-label]="'accounting.inventory.filters.title' | t"
+    >
+      <header class="catalog-flat-heading">
+        <generic-text size="sm" role="heading" aria-level="2">
+          {{ 'accounting.inventory.filters.title' | t }}
+        </generic-text>
+        <app-help-hint [topic]="help.available" />
+      </header>
+      <ng-container [ngTemplateOutlet]="catalogContent" />
+    </section>
+  } @else {
+    <section class="catalog" [attr.aria-label]="'accounting.inventory.filters.title' | t">
+      <header class="catalog-heading">
+        <h2 class="catalog-title">{{ 'accounting.inventory.filters.title' | t }}</h2>
+        <app-help-hint [topic]="help.available" />
+      </header>
+      <ng-container [ngTemplateOutlet]="catalogContent" />
+    </section>
+    <ng-container [ngTemplateOutlet]="suitcaseTpl" />
+    <!-- The movements of the items open from the button of the page header, not beside the list. -->
+    <generic-drawer
+      class="ledger-drawer"
+      [(open)]="ledgerOpen"
+      [title]="'accounting.itemLedger.title' | t"
+      [subtitle]="'accounting.itemLedger.subtitle' | t"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      <app-item-ledger
+        [entries]="ledgerEntries()"
+        [loading]="ledgerLoading()"
+        [error]="ledgerError()"
+        (retry)="ledgerRetry.emit()"
+      />
+      <!-- An empty ledger has no more to see. -->
+      @if (ledgerEntries().length > 0) {
+        <a
+          footer
+          genericButton
+          variant="primary"
+          size="sm"
+          routerLink="/accounting/movements"
+          [queryParams]="ledgerParams()"
+          (click)="ledgerOpen.set(false)"
+        >
+          {{ 'accounting.itemLedger.seeAll' | t }}
+        </a>
+      }
+    </generic-drawer>
+  }
+  <!-- Share the same live items and interactions between the full catalog and the menu strip. -->
+  <ng-template #catalogContent>
+    <app-inventory-filters
+      [compact]="menuLayout()"
+      [filters]="filters()"
+      [menus]="filterMenus()"
+      [sortOptions]="sortOptions()"
+      [sort]="sort()"
+      [total]="shown().length"
+      (filtersChange)="setFilters($event)"
+      (sortChange)="setSort($event)"
+    >
+      @if (saveError(); as error) {
+        <p class="status error" role="alert">{{ error | t }}</p>
+      }
+      <div
+        #results
+        class="pool"
+        tabindex="-1"
+        cdkDropList
+        cdkDropListSortingDisabled
+        [attr.aria-label]="'accounting.inventory.filters.title' | t"
+        [cdkDropListEnterPredicate]="canEnterPool"
+        (cdkDropListDropped)="dropOnPool($event)"
+      >
+        @for (entry of pageEntries(); track entry.item.id) {
+          <div
+            class="drag"
+            [class.large-tile]="!menuLayout()"
+            [appPickTile]="'pool:' + entry.item.id"
+            [class.off-target]="isOffTarget(entry.item)"
+            [class.glow]="glows(entry.item)"
+            [attr.data-glow]="glowScope(entry.item.scope)"
+            cdkDrag
+            [cdkDragData]="{
+              from: 'pool',
+              itemId: entry.item.id,
+              scope: entry.item.scope,
+              usableInExams: entry.item.usableInExams,
+            }"
+            [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+            [cdkDragDisabled]="saving()"
+            (cdkDragStarted)="dragStarted(entry.item)"
+            (cdkDragEnded)="dragEnded()"
+          >
+            <app-accounting-item-slot
+              [item]="entry.item"
+              [quantity]="entry.free.length"
+              [selected]="isPicked({ from: 'pool', itemId: entry.item.id })"
+              (picked)="pickFromPool(entry.item)"
+              (dblclick)="quickEquip(entry.item)"
+            />
+          </div>
+        } @empty {
+          <div class="empty">
+            @if (hasFilters()) {
+              <generic-empty-state
+                [title]="'accounting.inventory.filters.noMatchTitle' | t"
+                [description]="'accounting.inventory.filters.noMatchDescription' | t"
+              >
+                <generic-icon icon name="search" [size]="28" />
+                <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+                  {{ 'accounting.inventory.filters.clear' | t }}
+                </generic-button>
+              </generic-empty-state>
+            } @else if (menuLayout()) {
+              <generic-empty-state [description]="'accounting.inventory.noAvailable' | t">
+                <generic-icon icon name="bag" [size]="28" />
+                <a
+                  action
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  [routerLink]="['/courses', course().courseId, 'market']"
+                >
+                  {{ 'accounting.inventory.goToMarket' | t }}
+                </a>
+              </generic-empty-state>
+            } @else {
+              <!-- A backpack with no items: a plain message centred in the room the list leaves. -->
+              <generic-empty-state
+                appearance="plain"
+                [title]="'accounting.inventory.noAvailable' | t"
+              >
+                <generic-icon icon name="inbox" [size]="28" />
+                <a
+                  action
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  [routerLink]="['/courses', course().courseId, 'market']"
+                >
+                  {{ 'accounting.inventory.goToMarket' | t }}
+                </a>
+              </generic-empty-state>
+            }
+          </div>
+        }
+      </div>
+
+      @if (showPager()) {
+        <div class="pagination">
+          <generic-pagination
+            appAnnouncePagination
+            [noun]="'accounting.inventory.filters.noun' | t"
+            [total]="shown().length"
+            [pageSize]="activePageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [page]="page()"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            (pageChange)="changePage($event)"
+            (pageSizeChange)="setPageSize($event)"
+          />
+        </div>
+      }
+    </app-inventory-filters>
+  </ng-template>
+
+  <!-- The items that fit the chosen slot, under the slot. -->
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="slotAnchor() ?? host"
+    [cdkConnectedOverlayOpen]="slotMenuOpen()"
+    [cdkConnectedOverlayPositions]="slotMenuPositions"
+    (overlayOutsideClick)="closeSlotMenuOutside($event)"
+    (overlayKeydown)="onSlotMenuKeydown($event)"
+    (attach)="focusSlotMenu()"
+  >
+    @if (targetInfo(); as slot) {
+      <app-slot-item-menu
+        [scope]="slot.scope"
+        [choices]="slotChoices()"
+        [saving]="saving()"
+        (chosen)="pickForSlot($event)"
+        (closed)="releaseSlot()"
+      />
+    }
+  </ng-template>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="popupAnchor() ?? host"
+    [cdkConnectedOverlayOpen]="popupOpen()"
+    [cdkConnectedOverlayPositions]="popupPositions()"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="16"
+    (positionChange)="onPopupPosition($event)"
+    (overlayOutsideClick)="closePopupOutside($event)"
+    (overlayKeydown)="onPopupKeydown($event)"
+    (attach)="focusPopup()"
+  >
+    @if (selected(); as current) {
+      <app-inventory-item-popup
+        [item]="current.item"
+        [from]="current.from"
+        [free]="current.free"
+        [section]="sectionOf(current.item)"
+        [scopeDescriptionKey]="'accounting.inventory.scopeHints.' + current.item.scope"
+        [description]="descriptionOf(current.item)"
+        [uses]="usesOf(current.item)"
+        [noSlotReason]="
+          current.from === 'pool' && !current.slot ? noSlotReason(current.item) : null
+        "
+        [saving]="saving()"
+        [mood]="mascotMood()"
+        [above]="popupPlacement().above"
+        [align]="popupPlacement().align"
+        (equip)="equipPicked()"
+        (remove)="removePicked()"
+        (closed)="closePopupToTile()"
+      />
+    }
+  </ng-template>
+  <generic-confirm-modal
+    [(open)]="confirmTtlOpen"
+    [title]="confirmTtlTitle()"
+    [message]="confirmTtlMessage()"
+    [confirmLabel]="'accounting.inventory.equip' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmTtlEquip()"
+    (cancelled)="cancelTtlEquip()"
+  />
+</div>

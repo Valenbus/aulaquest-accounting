@@ -1,0 +1,27 @@
+@startuml
+title Comando de hold repetido (mismo eventId)
+
+participant "Mercado / Kafka" as M
+participant "HoldCommandProcessor" as HP
+participant "CommandReplyProcessor" as CR
+database "processed_events" as PE
+database "outbox_events" as O
+participant "AuditLogger" as A
+participant "CoinHoldMetrics" as MT
+
+M -> HP : el mismo comando otra vez\n(reintento del broker o de Mercado)
+HP -> CR : process(...)
+CR -> PE : registerIfAbsent(eventId) = 0\n(ya existía)
+CR -> PE : result_payload guardado
+alt la fila del outbox todavía existe
+  CR -> O : rearma la fila: published_at = NULL
+else la limpieza ya la borró
+  CR -> O : la reinserta con el mismo eventId
+end
+note right of CR : nunca vuelve a ejecutar la lógica de negocio:\nni hold, ni saldos, ni ledger
+CR --> HP : Outcome redelivery
+HP -> A : record DUPLICATE
+HP -> MT : duplicate(comando)
+O -> M : la misma respuesta, con el mismo eventId\n(Mercado deduplica por correlationId)
+
+@enduml

@@ -1,0 +1,52 @@
+{
+  "event_id": "11111111-1111-1111-1111-111111111112",
+  "event_type": "CHALLENGE_COMPLETED",
+  "event_version": 1,
+  "timestamp": "2026-09-27T15:30:00Z",
+  "producer": "tema-03-challenges-service",
+  "payload": {
+    "resources": {
+      "coins": 214.00,
+      "xp": 251,
+      "add_live": false,
+      "subtract_live": false,
+      "active_item": [
+        "11111111-1111-1111-1111-111111111111"
+      ],
+      "bonuses": [
+        {
+          "type": "DAILY_GOAL",
+          "coins": 114.00,
+          "xp": 1
+        }
+      ]
+    },
+    "id_user": "44444444-4444-4444-4444-444444444444",
+    "id_course": "55555555-5555-5555-5555-555555555555",
+    "id_node": "33333333-3333-3333-3333-333333333333",
+    "id_attempt": "22222222-2222-2222-2222-222222222222",
+    "challenge_id": "66666666-6666-6666-6666-666666666666",
+    "challenge_version": 2,
+    "challenge_type": "NORMAL",
+    "content_type": "PRACTICAL",
+    "difficulty": "MEDIUM",
+    "mandatory": true,
+    "performed_by_user_id": "44444444-4444-4444-4444-444444444444",
+    "performed_by_role": "STUDENT",
+    "result": {
+      "status": "APPROVED",
+      "score": 86,
+      "completed_at": "2026-09-27T15:30:00Z",
+      "late": false,
+      "attempt_number": 1,
+      "resolution_time": 1420.0,
+      "started_at": "2026-09-27T14:55:10Z",
+      "submitted_at": "2026-09-27T15:18:50Z",
+      "approval_threshold": 60,
+      "max_attempts": 3,
+      "last_attempt": false,
+      "closure_reason": null,
+      "closure_detail": null
+    }
+  }
+}

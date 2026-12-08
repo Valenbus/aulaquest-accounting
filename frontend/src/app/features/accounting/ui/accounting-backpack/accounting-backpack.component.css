@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+/*
+ * The backpack takes the accent the user picked: `AccentService` rewrites this token, and
+ * without a choice it is the theme's own accent.
+ */
+.backpack {
+  --pack: var(--accent-primary-fill);
+
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 14rem;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.art,
+.asset {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.body {
+  fill: var(--pack);
+}
+
+.shade {
+  fill: color-mix(in srgb, var(--pack) 65%, black);
+}
+
+/* The inside seen through the open top. */
+.inside {
+  fill: color-mix(in srgb, var(--pack) 30%, black);
+}
+
+.light {
+  fill: color-mix(in srgb, var(--pack) 55%, white);
+}
+
+.gold {
+  fill: var(--accent-gold-fill);
+}
+
+/* Centered on the front pocket (x 11-21, y 18-26 of the 32px grid). */
+.emblem {
+  position: absolute;
+  top: calc(22 / 32 * 100%);
+  left: 50%;
+  display: inline-flex;
+  transform: translate(-50%, -50%);
+}
+
+/*
+ * Intentionally not a --fs-* token: the emblem is part of the drawing, so it scales with the
+ * backpack (container query units) and two letters always fit the pocket (10 of its 32 px).
+ */
+.emblem-text {
+  font-family: var(--font-retro);
+  font-size: 10cqi;
+  line-height: 1;
+  color: color-mix(in srgb, var(--pack) 55%, black);
+}

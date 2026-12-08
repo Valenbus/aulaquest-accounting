@@ -1,0 +1,320 @@
+<section class="page">
+  @if (challengeLink(); as back) {
+    <app-back-link [to]="back" [label]="'accounting.page.backToChallenge' | t" />
+  }
+  <header class="page-header">
+    <!-- The title, the course picker (global hub only) and the links between the sections share one
+         row. In the full list of movements the way back takes the place of the title on purpose:
+         the title keeps its room unseen, so the header measures the same in every view and nothing
+         moves when switching. The h1 stays for screen readers, which read the name of the list. -->
+    <div class="title-row">
+      <div class="title-slot">
+        <div class="title-heading-row">
+          <generic-title [level]="1" [class.unseen]="isMovements()">
+            @if (isMovements()) {
+              <span aria-hidden="true">{{ 'accounting.page.wallet' | t }}</span>
+              <span class="tpi-sr-only">
+                {{
+                  (scope() === 'auctions'
+                    ? 'accounting.page.auctions'
+                    : 'accounting.page.movements'
+                  ) | t
+                }}
+              </span>
+            } @else {
+              {{ (isInventory() ? 'accounting.page.inventory' : 'accounting.page.wallet') | t }}
+            }
+          </generic-title>
+          @if (course(); as loaded) {
+            <span class="course-name" [class.unseen]="isMovements()">{{ loaded.courseName }}</span>
+          }
+        </div>
+        <!-- Drawn in every view, unseen and out of reach outside the movements, so the slot is
+             the same width everywhere and the course picker wraps at the same point. -->
+        <app-back-link
+          [class.reserved]="!isMovements()"
+          [to]="walletPath()"
+          [queryParams]="movementsParams('all')"
+          [label]="'accounting.page.backToWallet' | t"
+        />
+      </div>
+      <!-- The switch between the two sections of Economía sits next to the title it changes. The
+           course is picked in the pill of the topbar. -->
+      @if (!cohorts.isLoading() && !coursesError() && selected()) {
+        <div class="title-tools">
+          @if (isInventory()) {
+            <!-- The movements of the items open in a drawer beside the page, which the inventory draws
+                 once the course is loaded. -->
+            @if (course() && !courseError()) {
+              <generic-button variant="secondary" size="sm" (click)="ledgerOpen.set(true)">
+                {{ 'accounting.itemLedger.title' | t }}
+              </generic-button>
+            }
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (cohorts.isLoading() || choosingCourse()) {
+    <app-accounting-skeleton [view]="view()" [label]="'accounting.page.loadingCourses' | t" />
+  } @else if (coursesError(); as failure) {
+    <app-accounting-load-error [error]="failure" (retry)="cohorts.reload()" />
+  } @else if (selected(); as current) {
+    @if (courseError(); as failure) {
+      <app-accounting-load-error [error]="failure" (retry)="reloadCourse()" />
+    } @else if (course(); as loaded) {
+      @if (isInventory()) {
+        <app-economy-inventory
+          [course]="loaded"
+          [saving]="savingEquipment()"
+          [saveError]="equipmentError()"
+          [preferredRow]="preferredRow()"
+          [ledgerEntries]="inventoryItemMovements()"
+          [ledgerLoading]="itemMovements.isLoading()"
+          [ledgerError]="!!itemMovements.error()"
+          [(ledgerOpen)]="ledgerOpen"
+          [returnTo]="returnUrl()"
+          (selectionChange)="saveEquipment($event)"
+          (ledgerRetry)="itemMovements.reload()"
+        />
+      } @else if (isMovements()) {
+        <app-wallet-movements
+          [movements]="listView().rows"
+          [listId]="listId()"
+          [serverPage]="serverPage()"
+          [loading]="listLoading()"
+          [refreshing]="listRefreshing()"
+          [error]="listError()"
+          [showTotals]="showsTotals()"
+          [totals]="totals()"
+          [totalsError]="totalsError()"
+          [xpNet]="xpNet()"
+          [truncatedAt]="truncatedAt()"
+          [xpTruncatedAt]="xpTruncatedAt()"
+          [xpPlacementError]="xpPlacementError()"
+          [reservedCoins]="loaded.reservedCoins"
+          [rangeProblem]="rangeProblem()"
+          [openItem]="openItem()"
+          [openItemLoading]="openItemLoading()"
+          [openItemFailed]="openItemFailed()"
+          (opened)="onMovementOpened($event)"
+          [(resource)]="resourceFilter"
+          [(direction)]="direction"
+          [(query)]="search"
+          [(pageSize)]="pageSize"
+          [(period)]="period"
+          [(rangeFrom)]="rangeFrom"
+          [(rangeTo)]="rangeTo"
+          (pageRequested)="page.set($event)"
+          (retry)="reloadList()"
+          (totalsRetry)="reloadTotals()"
+          (xpPlacementRetry)="reloadXpPlacement()"
+        />
+      } @else {
+        <!-- The coins have a card of their own; the strip under it keeps the lives and the XP,
+             which filter the movements below. -->
+        <app-student-wallet-hero
+          [courseName]="loaded.courseName"
+          [coins]="loaded.coins"
+          [reservedCoins]="loaded.reservedCoins"
+          [movementsLink]="movementsPath()"
+          [movementsParams]="coinsMovementsParams()"
+        />
+        <app-economy-stats
+          [course]="loaded"
+          [aiCredits]="aiCredits()"
+          [aiCreditsLink]="aiCreditsLink()"
+          (filter)="filterBy($event)"
+        />
+        <!-- Latest auctions beside the equipment, and the latest movements under them. -->
+        <div class="wallet" (focusin)="endMoreBelow()">
+          <ng-template
+            #recentList
+            let-rows
+            let-emptyTitleKey="emptyTitleKey"
+            let-emptyKey="emptyKey"
+          >
+            @if (movementsLoading()) {
+              <div
+                class="recent-state"
+                role="status"
+                aria-busy="true"
+                [attr.aria-label]="'accounting.movements.loading' | t"
+              >
+                <generic-skeleton variant="text" [lines]="5" />
+              </div>
+            } @else if (movementsError()) {
+              <generic-empty-state
+                role="status"
+                [title]="'accounting.movements.loadErrorTitle' | t"
+                [description]="'accounting.movements.loadErrorDescription' | t"
+              >
+                <generic-button action variant="ghost" size="sm" (click)="reloadMovements()">
+                  {{ 'accounting.errors.retry' | t }}
+                </generic-button>
+              </generic-empty-state>
+            } @else if (rows.length === 0) {
+              <!-- Plain, so it takes the height its stacked card has left. -->
+              <generic-empty-state
+                class="recent-empty"
+                appearance="plain"
+                [title]="emptyTitleKey | t"
+                [description]="emptyKey | t"
+              >
+                <generic-icon icon name="inbox" [size]="28" />
+              </generic-empty-state>
+            } @else {
+              <!-- Same row as the full list of movements: the item art of the resource,
+                     which generic-list-item cannot lead with (it only takes a generic-icon). -->
+              <ul class="recent-list">
+                @for (movement of rows; track movement.id) {
+                  <li class="recent-row">
+                    <span class="ico" [class]="movement.resource" aria-hidden="true">
+                      <!-- The XP has no item sprite: it is the same star its cell uses. -->
+                      @if (movement.resource === 'xp') {
+                        <generic-icon name="star" [size]="22" />
+                      } @else {
+                        <generic-item-icon
+                          [kind]="movement.resource === 'lives' ? 'heart' : 'coin'"
+                          [size]="22"
+                        />
+                      }
+                    </span>
+                    <div class="recent-main">
+                      <p class="recent-name">{{ movement.title }}</p>
+                      <p class="recent-meta">{{ movementMeta(movement) }}</p>
+                    </div>
+                    <!-- Every resource the transaction moved: a challenge is its XP, coins and life. -->
+                    <span class="recent-amount">
+                      @for (part of parts(movement); track part.id) {
+                        <!-- A bonus says so before its amount; its unit already tells a screen reader. -->
+                        <span class="recent-part">
+                          @if (isBonus(part)) {
+                            <generic-badge
+                              class="bonus-tag"
+                              tone="gold"
+                              appearance="soft"
+                              size="sm"
+                              aria-hidden="true"
+                            >
+                              {{ 'accounting.movements.detail.bonus' | t }}
+                            </generic-badge>
+                          }
+                          <app-resource-amount
+                            [amount]="part.amount"
+                            [resource]="part.resource"
+                            [unit]="movementUnit(part)"
+                          />
+                        </span>
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </ng-template>
+
+          <generic-section-card
+            fill
+            stack
+            icon="trophy"
+            [headingLevel]="2"
+            [title]="'accounting.recent.auctionsTitle' | t"
+          >
+            <ng-container
+              [ngTemplateOutlet]="recentList"
+              [ngTemplateOutletContext]="{
+                $implicit: recentAuctions(),
+                emptyTitleKey: 'accounting.recent.auctionsEmptyTitle',
+                emptyKey: 'accounting.recent.auctionsEmpty',
+              }"
+            />
+            <div class="card-foot">
+              <a
+                genericButton
+                variant="ghost"
+                size="sm"
+                class="see-more"
+                [routerLink]="movementsPath()"
+                [queryParams]="movementsParams('auctions')"
+                [attr.aria-label]="'accounting.recent.seeMoreAuctions' | t"
+              >
+                {{ 'accounting.recent.seeMore' | t }}
+              </a>
+              <a
+                genericButton
+                variant="primary"
+                size="sm"
+                class="auctions-action"
+                [routerLink]="['/courses', loaded.courseId, 'market', 'auctions']"
+              >
+                {{ 'accounting.recent.seeActiveAuctions' | t }}
+              </a>
+            </div>
+          </generic-section-card>
+          <app-wallet-inventory-panel
+            [course]="loaded"
+            (manage)="goToInventory()"
+            (market)="goToMarket()"
+          />
+
+          <generic-section-card
+            #lowerRow
+            tabindex="-1"
+            class="lower-row"
+            fill
+            stack
+            icon="coin"
+            [headingLevel]="2"
+            [title]="'accounting.recent.movementsTitle' | t"
+          >
+            <ng-container
+              [ngTemplateOutlet]="recentList"
+              [ngTemplateOutletContext]="{
+                $implicit: recentMovements(),
+                emptyTitleKey: 'accounting.recent.movementsEmptyTitle',
+                emptyKey: 'accounting.recent.movementsEmpty',
+              }"
+            />
+            <!-- Same foot as the cards above: "Ver más" on the left, pinned to the bottom. -->
+            <div class="card-foot">
+              <a
+                genericButton
+                variant="ghost"
+                size="sm"
+                class="see-more"
+                [routerLink]="movementsPath()"
+                [queryParams]="movementsParams('all')"
+                [attr.aria-label]="'accounting.recent.seeMoreMovements' | t"
+              >
+                {{ 'accounting.recent.seeMore' | t }}
+              </a>
+            </div>
+          </generic-section-card>
+        </div>
+        <!-- Only the first row fits on many screens: this tells there is more below. -->
+        @if (showMoreBelow()) {
+          <div class="more-below">
+            <generic-button variant="primary" size="sm" (click)="showLowerRow()">
+              <generic-icon name="arrow-down" [size]="16" />
+              {{ 'accounting.recent.moreBelow' | t }}
+            </generic-button>
+          </div>
+        }
+      }
+    } @else {
+      <app-accounting-skeleton [view]="view()" [label]="'accounting.page.loadingEconomy' | t" />
+    }
+  } @else if (allCoursesArchived()) {
+    <generic-empty-state
+      [title]="'accounting.page.allArchivedTitle' | t"
+      [description]="'accounting.page.allArchivedDescription' | t"
+    />
+  } @else {
+    <generic-empty-state
+      [title]="'accounting.page.noCoursesTitle' | t"
+      [description]="'accounting.page.noCoursesDescription' | t"
+    />
+  }
+</section>

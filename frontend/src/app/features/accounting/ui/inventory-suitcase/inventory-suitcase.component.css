@@ -1,0 +1,584 @@
+/* The suitcase stretches its card to the height the inventory gives it. */
+:host {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+.suitcase-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  flex: 1;
+}
+
+/* The backpack showcase on top, centered, with the slots in use under it (beside it on short
+   desktop windows, see below). */
+.pack-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Under the backpack (or beside it): the title, the meter of the slots and, last, how many are
+   in use. */
+.pack-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Same title as the list of available items, a bit smaller. */
+.pack-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+}
+
+/* The 3D showcase of the backpack, as large as the suitcase allows. */
+.pack-art {
+  width: min(100%, 20rem);
+}
+
+.slot-meter {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.slot-meter i {
+  width: 14px;
+  height: 6px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+}
+
+.slot-meter i.on {
+  background: var(--accent-primary-fill);
+  border-color: var(--accent-primary-fill);
+}
+
+/* The title and its help button, side by side. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.compartments {
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg-surface-alt) 70%, var(--bg-app));
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.compartment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.compartment + .compartment {
+  border-top: 2px dashed var(--border-subtle);
+}
+
+.comp-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/*
+ * The scope marker of the kit item tile (`.tpi-item-tile::before`), drawn before the name of the
+ * row: the kit `tpi-scope-*` class gives its colour and shape (square, circle or triangle).
+ * TODO(ui-kit): the kit has no standalone scope marker, only the one inside the item tile.
+ */
+.comp-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scope-mark {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--scope-color);
+  clip-path: var(--scope-shape, none);
+}
+
+.comp-label small {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.drop {
+  display: inline-flex;
+}
+
+/* The ghost of an item dragged out of its slot stays in that slot, faded. */
+.drop .cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+/* The CDK puts a placeholder straight into the slot an item is dragged over, which is not the slot
+   it comes from. For a tile of a slot it is a copy of this component's own element, so this hides
+   it; the placeholder of a tile of the list is hidden by the styles of the inventory. */
+.drop > .cdk-drag-placeholder {
+  display: none;
+}
+
+.drag {
+  display: inline-flex;
+  touch-action: pan-y;
+}
+
+/* Every equipped unit glows in the colour of its scope, as the available items of the inventory
+   do. The gold/danger/success tones are the ones the kit gives each scope. */
+.drag[data-glow='general'] {
+  --glow-color: var(--accent-gold-fill);
+}
+
+.drag[data-glow='practice'] {
+  --glow-color: var(--accent-danger-fill);
+}
+
+.drag[data-glow='theory'] {
+  --glow-color: var(--accent-success-fill);
+}
+
+.drag.glow {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-control);
+}
+
+.drag.glow::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 2px var(--glow-color),
+    0 0 8px 1px color-mix(in srgb, var(--glow-color) 55%, transparent);
+  pointer-events: none;
+  content: '';
+  animation: scope-glow 2s ease-in-out infinite;
+}
+
+@keyframes scope-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drag.glow::after {
+    animation: none;
+  }
+}
+
+.cdk-drag-preview {
+  opacity: 0.9;
+}
+
+.locked {
+  position: relative;
+}
+
+/* Only the item fades: the "En uso" mark stays at full contrast. */
+.locked .drag {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.in-use {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--space-1));
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  /* Over the frame of the slot, not under its border. */
+  z-index: 1;
+}
+
+/* The chosen slot keeps the kit "ready" glow and adds a solid ring, so it reads as picked. */
+.drop.chosen {
+  border-radius: var(--radius-control);
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Room kept for the chosen-slot message, so choosing a slot does not grow the suitcase. A longer
+   message (why an item was not equipped) is shown whole: a tooltip would hide it from touch and
+   keyboard users, and the page scrolls anyway inside the course layout. */
+.target {
+  min-height: 2lh;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.meta {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+/* Side by side, the square 3D backpack gives up the height the slots need, so the page fits the
+   screen instead of scrolling a little; it never goes below a readable size. */
+@media (width >= 900px) {
+  .pack-art {
+    width: clamp(10rem, calc(100dvh - 46rem), 20rem);
+  }
+}
+
+/* Short windows (e.g. 1360x760): the backpack shrinks, with the slots in use and their meter
+   under it, and the card and its compartments tighten their padding so the three rows fit the screen. */
+@media (width >= 900px) and (height < 840px) {
+  .suitcase-body {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .pack-head {
+    gap: var(--space-1);
+  }
+
+  .pack-art {
+    width: clamp(10rem, calc(100dvh - 37.5rem), 12rem);
+  }
+
+  .compartment {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* TODO(ui-kit#589): generic-item-slot has a fixed 72px size; here the slots are drawn a fifth
+     smaller, as a whole like the list tiles, so the three rows and a larger backpack fit the
+     screen without a scroll. */
+  .drop {
+    zoom: 0.8;
+  }
+}
+
+/* The full inventory keeps that compact look up to 900px of height, where the page still does not
+   fit otherwise, and puts the title and the slots in use beside the backpack instead of under it:
+   that height goes to the three rows and the status line. The map menu lays its suitcase out in
+   its own grid, so it keeps the block above as it is. */
+@media (width >= 900px) and (height < 900px) {
+  /* The backpack gives way down to its readable floor: the 3D viewer has no content width of its
+     own to stop it. The gaps and paddings are the ones of the full screen rules below. */
+  .suitcase-body:not(.horizontal) .pack-art {
+    min-width: 12rem;
+    width: clamp(12rem, calc(100dvh - 33rem), 14.5rem);
+  }
+}
+
+@media (width < 620px) {
+  .compartment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slots {
+    justify-content: flex-start;
+  }
+}
+
+/* Use the menu width, rather than the viewport: the sidebar also occupies space. */
+@container (min-width: 28rem) {
+  .suitcase-body.horizontal {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: var(--space-3);
+  }
+
+  .horizontal .pack-head {
+    min-width: 0;
+  }
+
+  .horizontal .compartments {
+    min-width: 0;
+  }
+
+  .horizontal .compartment {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .horizontal .target {
+    grid-column: 1 / -1;
+  }
+
+  .horizontal .target:empty {
+    display: none;
+  }
+}
+
+/* The menu already provides the surface; avoid a second card around its contents. */
+.suitcase-body.horizontal {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Full screen: the equipped items panel of the Figma design, a flat column instead of a card. It
+   comes last and is scoped to what is not the map menu, so the menu keeps every rule above. */
+.panel-heading {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.suitcase-body:not(.horizontal) {
+  gap: var(--space-5);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The backpack in 3D centered on top, and the meter and slots in use centered under it. */
+.suitcase-body:not(.horizontal) .pack-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.suitcase-body:not(.horizontal) .pack-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.suitcase-body:not(.horizontal) .pack-status-line,
+.suitcase-body:not(.horizontal) .slot-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.suitcase-body:not(.horizontal) .pack-title {
+  color: var(--tpi-text);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+}
+
+/* The 3D backpack is centered and prominent above the slots, pulled up to trim the empty air. */
+.suitcase-body:not(.horizontal) .pack-art {
+  width: clamp(14rem, calc(100dvh - 28rem), 16.5rem);
+  max-width: 17rem;
+  margin-top: calc(-1 * var(--space-5));
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+.suitcase-body:not(.horizontal) .slot-meter {
+  gap: var(--space-1);
+}
+
+.suitcase-body:not(.horizontal) .slot-meter i {
+  background: var(--tpi-border);
+  border: 0;
+  border-radius: var(--radius-control);
+}
+
+.suitcase-body:not(.horizontal) .slot-meter i.on {
+  background: var(--tpi-primary);
+}
+
+.suitcase-body:not(.horizontal) .title-row {
+  gap: var(--space-2);
+}
+
+.suitcase-body:not(.horizontal) .meta,
+.suitcase-body:not(.horizontal) .meta-label {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+/* One row per kind of challenge: its name and what it takes, then the slots under it. */
+.suitcase-body:not(.horizontal) .compartments {
+  gap: var(--space-5);
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.suitcase-body:not(.horizontal) .compartment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0;
+  border-top: 0;
+}
+
+.suitcase-body:not(.horizontal) .comp-label {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+.comp-name {
+  margin: 0;
+  color: var(--tpi-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+}
+
+.suitcase-body:not(.horizontal) .comp-label small {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.suitcase-body:not(.horizontal) .slots {
+  justify-content: flex-start;
+  gap: var(--space-3);
+}
+
+/* The slots are the 72px squares of the design, not the kit slot drawn smaller. */
+.suitcase-body:not(.horizontal) .drop {
+  zoom: 1;
+}
+
+/* The free slot is the kit's large slot (72px, 2px dashed outline drawn by the kit itself). The box
+   of an equipped item uses the kit classes, so it is sized here to match it. */
+.suitcase-body:not(.horizontal) .tpi-slot.tpi-filled {
+  width: 4.5rem;
+  height: 4.5rem;
+  background: none;
+  border-width: 2px;
+  border-color: transparent;
+  border-radius: var(--radius-card);
+}
+
+/* TODO(ui-kit#589): generic-item-tile has a fixed 52px size; in a slot it is drawn a quarter larger,
+   as the tiles of the list, as a whole so the icon, the scope marker and the units badge keep
+   their proportions. It goes by a class of the draggable, which also reaches the copy that floats
+   while it is dragged from the body. */
+.drag.large-tile app-accounting-item-slot {
+  zoom: var(--tile-zoom);
+}
+
+/* The chosen slot of the design: a solid primary border and a tint of it, not a ring around it. */
+.suitcase-body:not(.horizontal) .drop.chosen {
+  /* ui-review: the wrapper draws no ring; the chosen state is the border of the slot button below */
+  outline: 0;
+}
+
+/* ui-review: the kit slot has no "chosen" state; its dashed outline gives way to a solid border */
+.suitcase-body:not(.horizontal) .drop.chosen ::ng-deep .tpi-slot {
+  background: color-mix(in srgb, var(--accent-primary-fill) 15%, transparent);
+  border-color: var(--tpi-primary);
+  border-style: solid;
+}
+
+/* ui-review: the kit slot has no "chosen" state; its dashed outline gives way to a solid border */
+.suitcase-body:not(.horizontal) .drop.chosen ::ng-deep .tpi-slot .outline {
+  display: none;
+}
+
+/* TODO(ui-kit#595): the free slot is a button that picks it as the target, but the kit leaves it with
+   the arrow cursor; it shows the hand like any other control. */
+
+/* ui-review: fixed in the kit (ui-kit#595), pending release */
+.suitcase-body .drop ::ng-deep button.tpi-slot:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Short desktop windows (e.g. 1360x768): the slots scale down to ~54px and gaps tighten so all 3
+   compartment rows fit on screen without vertical scroll, while keeping the backpack prominent. */
+@media (width >= 900px) and (height < 920px) {
+  .suitcase-body:not(.horizontal) {
+    gap: var(--space-2);
+  }
+
+  .suitcase-body:not(.horizontal) .pack-head {
+    gap: 0;
+  }
+
+  .suitcase-body:not(.horizontal) .pack-art {
+    min-width: 12rem;
+    width: clamp(12rem, calc(100dvh - 33rem), 14.5rem);
+    max-width: 15rem;
+    margin-top: calc(-1 * var(--space-5));
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  .suitcase-body:not(.horizontal) .slot-status-row {
+    margin-top: calc(-1 * var(--space-1));
+  }
+
+  /* Air between a row of slots and the name of the next row, so each name reads with its slots. */
+  .suitcase-body:not(.horizontal) .compartments {
+    gap: var(--space-3);
+  }
+
+  .suitcase-body:not(.horizontal) .compartment {
+    gap: var(--space-1);
+  }
+
+  .suitcase-body:not(.horizontal) .comp-label {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .suitcase-body:not(.horizontal) .comp-name {
+    font-size: var(--fs-ui);
+    line-height: 1.1;
+  }
+
+  .suitcase-body:not(.horizontal) .comp-label small {
+    font-size: var(--fs-micro);
+  }
+
+  .suitcase-body:not(.horizontal) .slots {
+    gap: var(--space-2);
+  }
+
+  .suitcase-body:not(.horizontal) .drop {
+    zoom: 0.75;
+  }
+
+  .suitcase-body:not(.horizontal) .target {
+    min-height: 0;
+    font-size: var(--fs-micro);
+  }
+}

@@ -1,0 +1,12 @@
+<figure
+  class="viewer"
+  [class.flat]="flat()"
+  [class.with-model]="modelShown()"
+  role="img"
+  [attr.aria-label]="label()"
+>
+  <canvas #canvas class="scene" aria-hidden="true"></canvas>
+  <div class="picture" [hidden]="modelShown()">
+    <ng-content />
+  </div>
+</figure>

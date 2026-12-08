@@ -1,0 +1,125 @@
+:host {
+  display: block;
+}
+
+/* The menu of the design: 320px, the app background, a 12px radius and the soft shadow. It never
+   grows past the window: with many items the list scrolls inside it, under the title. */
+.menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: min(24rem, calc(100dvh - 2rem));
+  width: 20rem;
+  max-width: calc(100vw - var(--space-4));
+  padding-block: var(--space-3) var(--space-2);
+  background: var(--tpi-bg);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-card);
+
+  /* ui-review: a floating menu needs more lift than the card shadow of the kit */
+  box-shadow: 0 8px 24px color-mix(in srgb, black 16%, transparent);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.title,
+.subtitle {
+  margin: 0;
+  line-height: normal;
+}
+
+.title {
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+/* One item: the sprite in a 40px box, its name and its uses. The kit button is reset to draw it. */
+.choice {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  background: var(--tpi-surface);
+}
+
+.choice:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* While the page saves the backpack the items wait: dimmed, with no hand and no hover. */
+.choice:disabled {
+  background: none;
+  cursor: default;
+  opacity: 0.6;
+}
+
+.sprite {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--tpi-surface);
+  border-radius: var(--radius-control);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.name,
+.uses {
+  overflow: hidden;
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.uses {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

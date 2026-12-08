@@ -1,0 +1,49 @@
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/.local/
+
+### Env files ###
+.env
+!.env.example
+
+### Documentos internos de equipo ###
+Persona_5_Plan_detallado_para_IA_1.md
+reparto_entre_las_8_parejas.md
+HUyTASKS-PERSONA5.txt
+analisis-g12-accounting.md
+como-funciona-accounting.html
+docs/app_doc/persona-7-liquidacion-de-desafios.md
+
+# Backups locales de .compose/backup.sh (datos de la base: nunca al repo)
+.compose/backups/

@@ -1,0 +1,125 @@
+:host {
+  display: block;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-primary-fill) 16%, var(--bg-surface)),
+    var(--bg-surface) 70%
+  );
+  border: var(--border-width) solid var(--accent-primary);
+  border-radius: var(--radius-card);
+}
+
+.available {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The name of the balance and its help button, side by side. */
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.num {
+  color: var(--text-primary);
+  font-family: var(--font-retro);
+  font-size: var(--fs-title-1);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.reserved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-left: var(--space-6);
+  border-left: var(--border-width) solid var(--border-subtle);
+  min-width: 0;
+}
+
+.reserved-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Coins held by auction bids cannot be spent: their icon is gray, as in the strip of resources. */
+.reserved-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-muted) 16%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+  border-radius: var(--radius-control);
+  flex-shrink: 0;
+}
+
+.reserved-body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.reserved-num {
+  margin: 0;
+  font-size: var(--fs-title-3);
+}
+
+/* Pinned to the bottom of the card, like the buttons at the foot of the cards below. */
+.see {
+  flex-shrink: 0;
+  align-self: flex-end;
+  white-space: nowrap;
+}
+
+@media (width <= 768px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .reserved {
+    flex-wrap: wrap;
+    padding-left: 0;
+    border-left: 0;
+    border-top: var(--border-width) solid var(--border-subtle);
+    padding-top: var(--space-4);
+  }
+}

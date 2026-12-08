@@ -1,0 +1,13 @@
+{
+  "student_id": "__STUDENT_ID__",
+  "challenge_id": "__ATTEMPT_ID__",
+  "challenge_type": "NORMAL",
+  "content_type": "THEORETICAL",
+  "life_at_stake": false,
+  "item_filter": {
+    "items_allowed": true,
+    "allowed_effects": [],
+    "max_items": null
+  },
+  "is_exam": false
+}

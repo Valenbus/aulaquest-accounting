@@ -1,0 +1,57 @@
+@startuml
+title Subasta: retiro de una oferta, sin reingreso
+
+participant "Mercado" as M
+queue "accounting.events" as K
+participant "HoldCommandsInboundHandler\n+ HoldEventListener\n+ HoldCommandParser" as L
+participant "HoldCommandProcessor" as HP
+participant "CommandReplyProcessor" as CR
+participant "HoldTransactionServiceImpl" as HT
+database "processed_events" as PE
+database "student_accounts\ncoin_holds" as DB
+database "outbox_events" as O
+
+note over M, O : DEC-032 de Mercado (tpi-market#200): un postor que retira su oferta\nno vuelve a entrar en esa subasta. Accounting lo cumple porque una orden\ntiene un solo hold para siempre, en cualquier estado.\nAccounting ya acepta AUCTION_BID_WITHDRAWN; Mercado todavía no lo manda\n(tpi-market develop 5b63d2ea, 2026-10-22). Cada comando corre en la transacción\nREAD COMMITTED de CommandReplyProcessor.
+
+== Retiro ==
+M -> K : HOLD_RELEASE_REQUESTED\n(holdId, AUCTION_BID_WITHDRAWN)
+K -> L : onCommand(envelope)
+L -> L : el motivo está entre los que acepta de Mercado\n(TTL_EXPIRED o ACCOUNT_DEACTIVATED serían MALFORMED_COMMAND)
+L -> HP : process(context, Release)
+HP -> CR : process(...)
+activate CR
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> HT : releaseHold(holdId, AUCTION_BID_WITHDRAWN)
+HT -> DB : lock de la cuenta y después del hold
+HT -> HT : requirePending
+HT -> DB : reservedBalance -= amount\nhold RELEASED (AUCTION_BID_WITHDRAWN)
+note right of HT : sin asiento en el ledger
+CR -> O : INSERT HOLD_RELEASED
+CR -> PE : guarda la respuesta
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_RELEASED (releaseReason = AUCTION_BID_WITHDRAWN)
+
+== El mismo postor vuelve a ofertar en la subasta ==
+M -> K : HOLD_CREATE_REQUESTED\n(mismo orderId, AUCTION_BID, otro eventId)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Create)
+HP -> CR : process(...)
+activate CR
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> HT : createHold(...)
+HT -> DB : lock de la cuenta (FOR UPDATE)
+HT -> DB : ¿ya hay hold de esta cuenta para la orden?
+DB --> HT : sí, RELEASED
+HT -[#red]-> HP : HoldAlreadyExistsException
+HP -[#red]-> CR : HoldCommandRejectedException\n(HOLD_ALREADY_EXISTS)
+note right of CR : se revierte la transacción del intento\n(nada cambió en la cuenta ni en el hold)
+deactivate CR
+CR -> O : en una transacción nueva:\nHOLD_REJECTED (HOLD_ALREADY_EXISTS)
+O -> K : relay publica
+K -> M : HOLD_REJECTED
+
+note over M, O : Lo mismo pasa con cualquier hold ya cerrado de la orden (COMMITTED, RELEASED o vencido).\nSupuesto (decisión de equipo del 2026-09-22, no lo controla Accounting): un reintento de Mercado\nllega como una orden nueva, con su propio orderId.
+
+@enduml

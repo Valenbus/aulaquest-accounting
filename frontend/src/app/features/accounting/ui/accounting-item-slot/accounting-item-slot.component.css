@@ -1,0 +1,29 @@
+:host {
+  display: inline-flex;
+}
+
+.art {
+  position: relative;
+  display: inline-flex;
+}
+
+/* "E" on the icon of an item that also goes into exams (Accounting `usable_in_exams`). */
+.exam-mark {
+  position: absolute;
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-1));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  padding: 0 var(--space-1);
+  color: var(--on-accent-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--accent-primary-fill);
+  border: 1px solid var(--tpi-surface);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+}

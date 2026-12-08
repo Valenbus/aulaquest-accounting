@@ -1,0 +1,143 @@
+:host {
+  display: grid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.aside-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
+}
+
+/* The accent of each resource, on the left edge of the kit card. Decorative: the title names it. */
+.card::before {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: 3px;
+  content: '';
+  background: var(--resource);
+}
+
+.coins {
+  --resource: var(--accent-gold);
+}
+
+.lives {
+  --resource: var(--accent-danger);
+}
+
+.items {
+  --resource: var(--accent-secondary);
+}
+
+.catalog {
+  --resource: var(--accent-primary-text);
+}
+
+/* Over the header, beside the title: the toggle of the kit cannot hold a button. */
+.title-hint {
+  position: absolute;
+  z-index: 1;
+  margin-left: var(--space-1);
+  visibility: hidden;
+}
+
+[disclosureLead] {
+  flex-shrink: 0;
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+dt generic-icon {
+  flex-shrink: 0;
+}
+
+.main-figure,
+dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.resource {
+  color: var(--resource);
+}
+
+.good {
+  color: var(--accent-success);
+}
+
+.bad {
+  color: var(--accent-danger-fill);
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.card-link {
+  gap: var(--space-1);
+  font-size: var(--fs-micro);
+}
+
+aside {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.summary-cards {
+  min-width: 0;
+}
+
+@media (width <= 61.25rem) {
+  :host,
+  aside {
+    display: grid;
+    grid-template-rows: auto;
+    gap: var(--space-3);
+  }
+}

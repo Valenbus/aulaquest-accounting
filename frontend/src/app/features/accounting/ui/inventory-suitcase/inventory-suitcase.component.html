@@ -1,0 +1,156 @@
+<div class="suitcase-body" [class.horizontal]="horizontal()">
+  @if (!horizontal()) {
+    <!-- Which equipped items a challenge uses, beside the title of the panel. -->
+    <div class="title-row panel-title">
+      <h2 class="panel-heading">{{ 'accounting.inventory.equippedTitle' | t }}</h2>
+      <app-help-hint [topic]="help.itemUse" />
+    </div>
+  }
+  <header class="pack-head">
+    <app-item-viewer-3d
+      class="pack-art"
+      [label]="'accounting.inventory.backpackPicture' | t: { backpack: label(), used: usedLabel() }"
+      [modelUrl]="backpack().modelUrl ?? null"
+      [model]="model()"
+      [stashMove]="stashMove()"
+      [plateText]="plateText()"
+    >
+      <app-accounting-backpack [backpack]="backpack()" [emblem]="plateText()" [label]="label()" />
+    </app-item-viewer-3d>
+    <div class="pack-meta">
+      @if (horizontal()) {
+        <div class="title-row">
+          <h2 class="pack-title">{{ 'accounting.inventory.equippedTitle' | t }}</h2>
+          <app-help-hint [topic]="help.itemUse" />
+        </div>
+        <div class="title-row">
+          <span class="slot-meter" aria-hidden="true">
+            @for (n of marks(); track n) {
+              <i [class.on]="n < used()"></i>
+            }
+          </span>
+          <app-help-hint [topic]="help.equip" />
+        </div>
+        <p class="meta">{{ usedLabel() }}</p>
+      } @else {
+        <div class="title-row meta slot-status-row">
+          <span class="slot-meter" aria-hidden="true">
+            @for (n of marks(); track n) {
+              <i [class.on]="n < used()"></i>
+            }
+          </span>
+          <span class="meta-label">{{ usedLabel() }}</span>
+          <app-help-hint [topic]="help.equip" />
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="compartments">
+    @for (row of rows(); track row.row) {
+      <div class="compartment" [class.equipped]="row.filled">
+        <div class="comp-label">
+          <!-- The kit marker of the scope the row holds, the same shape and colour as on its items;
+               the name beside it already says it to screen readers. -->
+          <div class="comp-title">
+            <span
+              class="scope-mark"
+              [class]="'tpi-scope-' + glowScope(row.section.scope)"
+              aria-hidden="true"
+            ></span>
+            @if (horizontal()) {
+              <generic-badge
+                [tone]="row.section.tone"
+                [appearance]="row.section.appearance"
+                size="sm"
+              >
+                {{ row.section.labelKey | t }}
+              </generic-badge>
+            } @else {
+              <h3 class="comp-name">{{ row.section.labelKey | t }}</h3>
+            }
+          </div>
+          <small>{{ row.section.hintKey | t }}</small>
+        </div>
+        <div class="slots">
+          @for (cell of row.cells; track $index) {
+            <div
+              class="drop"
+              [class.chosen]="cell.chosen"
+              cdkDropList
+              cdkDropListSortingDisabled
+              [cdkDropListData]="{ row: row.row, index: $index }"
+              [cdkDropListEnterPredicate]="canEnter()"
+              (cdkDropListDropped)="dropped.emit($event)"
+            >
+              @if (cell.item && cell.id) {
+                <!-- ui-kit#249: generic-item-slot "filled" always draws a remove button;
+                     this slot uses its kit classes without it, removal is "Quitar" or a drag. -->
+                <div
+                  class="tpi-slot tpi-filled"
+                  [class.locked]="cell.locked"
+                  role="group"
+                  [attr.aria-label]="cell.label"
+                >
+                  <div
+                    class="drag"
+                    [class.large-tile]="!horizontal()"
+                    [class.glow]="true"
+                    [attr.data-glow]="glowScope(cell.item.scope)"
+                    [appPickTile]="'slot:' + cell.id"
+                    cdkDrag
+                    [cdkDragData]="{
+                      from: 'slot',
+                      instanceId: cell.id,
+                      scope: cell.item.scope,
+                      usableInExams: cell.item.usableInExams,
+                      effect: cell.item.effect,
+                    }"
+                    [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                    [cdkDragDisabled]="saving() || cell.locked"
+                    (cdkDragStarted)="dragStarted.emit(cell.item)"
+                    (cdkDragEnded)="dragEnded.emit()"
+                  >
+                    <app-accounting-item-slot
+                      [item]="cell.item"
+                      [selected]="cell.picked"
+                      [inUse]="cell.locked"
+                      (picked)="picked.emit(cell.id)"
+                      (dblclick)="removed.emit(cell.id)"
+                    />
+                  </div>
+                  @if (cell.locked) {
+                    <!-- Visible mark; the tile's own name already says it for screen readers. -->
+                    <generic-badge
+                      class="in-use"
+                      tone="gold"
+                      appearance="solid"
+                      size="sm"
+                      aria-hidden="true"
+                    >
+                      {{ 'accounting.inventory.inUseBadge' | t }}
+                    </generic-badge>
+                  }
+                </div>
+              } @else {
+                <generic-item-slot
+                  [size]="horizontal() ? 'md' : 'lg'"
+                  [removeLabel]="'kit.slotRemove' | t"
+                  [state]="cell.state"
+                  [label]="cell.label"
+                  [readonly]="idle()"
+                  (placed)="placed.emit({ row: row.row, index: $index })"
+                  (click)="idle() || chosen.emit({ row: row.row, index: $index })"
+                />
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (status()) {
+    <p class="target" role="status">{{ status() }}</p>
+  }
+</div>

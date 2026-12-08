@@ -1,0 +1,22 @@
+<generic-item-tile
+  [label]="label()"
+  [quantity]="quantity()"
+  [quantityLabel]="unitsLabel()"
+  [scope]="scope()"
+  [scopeLabel]="scopeLabel()"
+  [selected]="selected()"
+  (picked)="press()"
+>
+  <span class="art">
+    <app-item-icon-3d
+      [kind]="item().art.kind"
+      [tier]="item().art.tier"
+      [variant]="item().art.variant ?? 'default'"
+      [size]="30"
+    />
+    <!-- The kit tile has no marker of its own; the accessible name already says it. -->
+    @if (usableInExams()) {
+      <span class="exam-mark" aria-hidden="true">{{ examMark() }}</span>
+    }
+  </span>
+</generic-item-tile>

@@ -1,0 +1,53 @@
+@startuml
+title Holds de monedas: componentes y con quién hablan
+
+actor "Alumno / ADMIN" as user
+node "Mercado (Tema 09)" as market
+node "Cursos (Tema 02)" as courses
+node "API Gateway" as gateway
+
+queue "accounting.events" as accEvents
+queue "courses.events" as coursesEvents
+
+node "Accounting" {
+  component "Consultas HTTP\n(CoinHoldQueryController,\nCoinHoldAccountController)" as http
+  component "Comandos de Mercado\n(InboundEventDispatcher ->\nHoldCommandsInboundHandler ->\nHoldCommandProcessor)" as commands
+  component "Holds\n(HoldTransactionServiceImpl)" as holds
+  component "Vencimiento por TTL\n(CoinHoldExpirationScheduler, cada 45 s)" as expiration
+  component "Baja de cuenta\n(dominio de cuentas ->\nCoinHoldDeactivationAdapter)" as deactivation
+  component "Ledger de monedas\n(LedgerWriteService)" as ledger
+  component "Outbox + relay" as outbox
+  component "Auditoría y métricas\n(AuditLogger, CoinHoldMetrics)" as observability
+  database "MySQL\nstudent_accounts, coin_holds,\ncoins_ledgers, outbox_events,\nprocessed_events" as db
+}
+
+user --> gateway : GET .../accounts/me/coin-holds\nGET .../accounts/{studentId}/coin-holds
+market --> gateway : GET /holds/{holdId}\n(MS + accounting.account.read)
+gateway --> http
+
+market --> accEvents : HOLD_CREATE / INCREASE /\nCONFIRM / RELEASE_REQUESTED
+accEvents --> commands
+commands --> holds
+holds --> ledger : confirmHold\n(DIRECT_PURCHASE_DEBIT /\nAUCTION_WIN_DEBIT)\ny el cobro en lote de una meta\n(COLLECTIVE_PURCHASE_DEBIT /\nCOLLECTIVE_FORFEIT_DEBIT)
+
+courses --> coursesEvents : STUDENT_UNENROLLED
+coursesEvents --> deactivation
+
+expiration --> db : holds PENDING vencidos
+
+holds --> db
+http --> db
+deactivation --> db
+ledger --> db
+
+holds --> outbox
+expiration --> outbox
+deactivation --> outbox
+outbox --> accEvents : HOLD_CREATED / INCREASED / CONFIRMED /\nRELEASED / REJECTED / EXPIRED,\nBALANCE_DEBITED
+accEvents --> market
+
+commands ..> observability
+expiration ..> observability
+deactivation ..> observability
+
+@enduml

@@ -1,0 +1,211 @@
+/* The widths below follow the table, not the window (`cqi`): the page has a sidebar, and the
+   history of a student opens in a narrow drawer. */
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.date,
+.amount,
+.balance {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The day over the time, so the date takes little width and the name keeps its room. */
+.date {
+  display: grid;
+}
+
+.time,
+.summary-date {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+/* One line per cell, cut with an ellipsis, so every row has the same height. The widths keep the
+   date, the type and the amount whole; the student and the title give way. */
+.line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* A width of its own, so the table never squeezes the name to its longest word: the name is what
+   tells one row from another. It grows with the table up to a long name. */
+.who-text {
+  display: grid;
+  width: clamp(6.5rem, 16cqi, 14rem);
+  min-width: 0;
+}
+
+/* The avatar only repeats the name: it goes first, so "Entrada" and "Salida" stay apart beside the
+   column of the cards. The class comes from the same width the columns follow (`AVATAR_MIN`). */
+:host(.no-avatar) .who generic-avatar {
+  display: none;
+}
+
+/* Two lines for the name, cut with an ellipsis after the second one. */
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The chip on the first line and the title on the second, so the column stays narrow. */
+.movement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* The chip keeps its whole label; the title gives way. */
+.movement generic-badge {
+  flex: none;
+}
+
+/* The title gives way first: it reads whole in the detail. */
+.title {
+  max-width: clamp(5rem, 14cqi, 16rem);
+}
+
+/* A phone: the name over the day, in one cell. */
+.summary {
+  display: grid;
+  min-width: 0;
+}
+
+/* On a phone (the `narrow` layout of the columns, the same decision) the name and the title share,
+   in halves, the room the amount and the chevron leave (about 11rem with the padding of the cells),
+   so nothing scrolls sideways. */
+:host(.narrow) .summary,
+:host(.narrow) .title {
+  width: max(4.5rem, calc((100cqi - 11rem) / 2));
+  max-width: none;
+}
+
+.file-number {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.reverted-mark {
+  margin-left: var(--space-1);
+  color: var(--accent-danger-fill);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+/* In the detail, one amount per ledger side by side, wrapping when there are many. */
+.parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+
+/* In the row they take two lines whatever they hold, so every row has the same height: one
+   amount sits in the middle of them, two fill them. */
+.parts.inline {
+  flex-flow: column nowrap;
+  gap: 0;
+  align-items: flex-end;
+  justify-content: center;
+  height: 2lh;
+  white-space: nowrap;
+}
+
+/* The second line holds whatever moved besides the coins, side by side. */
+.amount-line {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.amount,
+.balance {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+.pos {
+  color: var(--accent-success);
+}
+
+.neg {
+  color: var(--accent-danger-fill);
+}
+
+.zero {
+  color: var(--text-muted);
+}
+
+.more {
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+/* The icon of the kit points right: closed it points down, open it points up. */
+.chevron {
+  transform: rotate(90deg);
+  transition: transform 0.2s var(--ease-out);
+}
+
+[aria-expanded='true'] .chevron {
+  transform: rotate(-90deg);
+}
+
+/* The data in one grid, then one line with the links: nothing stacks in a column of its own. */
+.detail {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.linked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.linked-action {
+  gap: var(--space-1);
+  font-size: var(--fs-micro);
+}
+
+/* "Ver historial" always closes the line, at the bottom right, beside the links of a reversal. */
+.student-action {
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

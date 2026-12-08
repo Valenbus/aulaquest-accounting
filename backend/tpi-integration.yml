@@ -1,0 +1,7 @@
+accounting-service:
+  segment: accounting
+  port: 8090
+  team: accounting
+  database: mysql
+  offers: [accounting.account.read, accounting.reservation.write, accounting.reward.write, accounting.hold.write]
+  needs: [course.enrollment.read, course.parameters.read, backoffice.parameters.read, engine-challenge.attempt.status.read]

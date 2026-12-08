@@ -1,0 +1,70 @@
+services:
+  accounting-mysql:
+    image: mysql:8.0
+    container_name: accounting-mysql
+    restart: unless-stopped
+    command: --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-accounting}
+      MYSQL_USER: ${MYSQL_USER:-accounting}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-accounting}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "127.0.0.1:3306:3306"   # SEC-07: solo esta maquina; las credenciales son de desarrollo
+    volumes:
+      - accounting-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Broker de Kafka en modo KRaft (sin Zookeeper), un solo nodo para desarrollo.
+  # Escucha en 9094, el mismo puerto local que el bus de T11: se usa uno u otro,
+  # no los dos a la vez.
+  accounting-kafka:
+    image: apache/kafka:4.1.0
+    container_name: accounting-kafka
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9094:9094"   # SEC-07: PLAINTEXT, solo esta maquina
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # PLAINTEXT (9094) es para el micro, desde la maquina. INTERNAL (29092) es para
+      # los otros contenedores de este compose, como accounting-kafka-init; no se publica.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9094,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9094,INTERNAL://accounting-kafka:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Igual que el bus de T11: el broker no crea topicos solo. Los crea
+      # accounting-kafka-init, asi que un nombre mal escrito falla tambien en dev.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  # Crea los topicos de Accounting y termina. Corre en cada `docker compose up`;
+  # crear un topico que ya existe no hace nada (--if-not-exists).
+  accounting-kafka-init:
+    image: apache/kafka:4.1.0
+    container_name: accounting-kafka-init
+    depends_on:
+      accounting-kafka: {condition: service_healthy}
+    environment:
+      KAFKA_BOOTSTRAP: accounting-kafka:29092
+    volumes:
+      - ./init-topics.sh:/init-topics.sh:ro
+    entrypoint: ["/bin/bash", "/init-topics.sh"]
+    restart: "no"
+
+volumes:
+  accounting-mysql-data:

@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+/* Nothing to show yet: the host takes no room in the result's layout. */
+:host(:empty) {
+  display: none;
+}
+
+/* Two lines about the size of the box (label and number), so little moves when the answer arrives. */
+.placeholder {
+  display: block;
+  width: 11rem;
+}
+
+.life-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.life-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--accent-danger);
+  background: color-mix(in srgb, var(--accent-danger-fill) 16%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--accent-danger-fill) 45%, transparent);
+  border-radius: var(--radius-control);
+}
+
+/* Same data as the block above, in a row: heart, lives now, what the attempt did to them. */
+.life-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.life-inline-value {
+  white-space: nowrap;
+  color: var(--tpi-danger);
+  font-family: var(--font-mono);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.life-inline-hint {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-lead);
+  overflow-wrap: break-word;
+}
+
+/* The result card keeps the sentence for screen readers only. */
+.life-inline-hint.is-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.life-label,
+.life-value,
+.life-hint {
+  display: block;
+}
+
+.life-label {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.life-value {
+  color: var(--accent-danger);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.life-hint {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.account-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+.account-error-text {
+  color: var(--accent-danger);
+  font-size: var(--fs-small);
+}

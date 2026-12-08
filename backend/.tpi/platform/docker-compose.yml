@@ -1,0 +1,97 @@
+# Team template, local mode: the micro joins network tpi-<segment> of a flow-A platform on this PC.
+name: ${SERVICE_ID:?set SERVICE_ID in .env}
+services:
+  hc-tools:
+    image: busybox:1.37-musl
+    command: ["cp", "/bin/busybox", "/hc/busybox"]
+    volumes: ["hc:/hc"]
+    network_mode: none
+    restart: "no"
+
+  app:
+    build: {context: "${BUILD_CONTEXT:-../..}", dockerfile: Dockerfile}
+    container_name: ${SERVICE_ID}
+    hostname: ${SERVICE_ID}
+    labels:
+      prometheus.scrape: "true"
+      prometheus.port: "${MGMT_PORT:?run through up.sh}"
+      prometheus.path: "/actuator/prometheus"
+    expose: ["${PORT:?set PORT in .env}", "${MGMT_PORT}"]   # never ports: only the gateway talks to the micro
+    environment:
+      SERVER_PORT: ${PORT}
+      MANAGEMENT_PORT: ${MGMT_PORT}
+      # Local mode joins two bridge networks (platform + internal, for its database), and
+      # Spring picks between them arbitrarily for prefer-ip-address: it can register the
+      # internal-only IP, unreachable from the gateway. Register by hostname instead: Docker's
+      # embedded DNS resolves it correctly to the shared platform network from api-gateway's side.
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      EUREKA_URL: http://${EUREKA_HOST:-eureka}:8761/eureka/
+      # Micros must register: some apps default eureka.client.enabled to false.
+      EUREKA_CLIENT_ENABLED: "true"
+      GATEWAY_URL: http://${GATEWAY_HOST:-api-gateway}:8080
+      JWKS_URL: http://${GATEWAY_HOST:-api-gateway}:8080/.well-known/jwks.json
+      KAFKA_SERVERS: ${KAFKA_SERVERS:-event-bus:29092}
+      # Accounting: listener comun de accounting.events, market.events y challenges.events
+      # (accounting.messaging.consumers-enabled). En el repo esta apagado por defecto para que
+      # nadie consuma del bus compartido desde su maquina; en la plataforma tiene que estar
+      # prendido. Se apaga con KAFKA_CONSUMERS_ENABLED=false en .env.
+      KAFKA_CONSUMERS_ENABLED: ${KAFKA_CONSUMERS_ENABLED:-true}
+      # Ajuste manual de monedas (app.coins.grant.enabled): prendido en el perfil prod. Se apaga
+      # sin un build con COIN_GRANT_ENABLED=false en .env. Solo lo lee el perfil prod: el base
+      # (y dev) lo tiene en false fijo, asi que con SPRING_PROFILES_ACTIVE=dev esto no lo prende.
+      COIN_GRANT_ENABLED: ${COIN_GRANT_ENABLED:-true}
+      # Tope de alumnos por ajuste manual (app.coins.grant.max-students, #543): 200, como el perfil
+      # base. Se cambia sin un build con COIN_GRANT_MAX_STUDENTS en .env, y vacio es sin tope: por
+      # eso va con "-" y no con ":-", que cambiaria el vacio por 200. Sin esta linea, ponerla en el
+      # .env no llega al contenedor.
+      COIN_GRANT_MAX_STUDENTS: ${COIN_GRANT_MAX_STUDENTS-200}
+      # Holds de compra directa por HTTP (app.holds.http.enabled, #499 y #500): prendido en el
+      # perfil prod. Se apaga sin un build con APP_HOLDS_HTTP_ENABLED=false en .env. Sin esta
+      # linea, ponerla en el .env no llega al contenedor.
+      APP_HOLDS_HTTP_ENABLED: ${APP_HOLDS_HTTP_ENABLED:-true}
+      # Corte de items de economic-outcome (app.challenges.items-evidence-since): el installed_on
+      # de V20261020145753 en flyway_schema_history, leido en UTC. Vacia vale como no definida y
+      # rige el valor por defecto. Sin esta linea, ponerla en el .env no llega al contenedor.
+      ITEMS_EVIDENCE_SINCE: ${ITEMS_EVIDENCE_SINCE:-}
+      # Job de reservas trabadas (app.challenges.stale-reservations.enabled): prendido en el perfil
+      # prod. Se apaga sin un build con APP_CHALLENGES_STALE_RESERVATIONS_ENABLED=false en .env. Sin
+      # esta linea, ponerla en el .env no llega al contenedor.
+      APP_CHALLENGES_STALE_RESERVATIONS_ENABLED: ${APP_CHALLENGES_STALE_RESERVATIONS_ENABLED:-true}
+      # Account queries stay off by default and require the real Courses authorization adapter.
+      # Set true in the mesh app.env together with a valid APP_CLIENT_SECRET.
+      DEV_COURSE_AUTHORIZATION: ${DEV_COURSE_AUTHORIZATION:-false}
+      APP_CLIENT_ID: ${SERVICE_ID}
+      APP_CLIENT_SECRET: ${APP_CLIENT_SECRET:-}
+      # A container env var that is PRESENT but empty is not "absent" to Spring's ${X:default}
+      # placeholder, so it must never be set to "": the fallback below is resolved here, by
+      # Compose, not left for the app to fall back on at runtime. Override in .env for replicas.
+      APP_INSTANCE_ID: ${APP_INSTANCE_ID:-${SERVICE_ID}:${PORT}}
+      DB_URL: ${DB_URL:-}
+      DB_USER: ${SEGMENT}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      # The org's micros default to the dev profile (H2 in memory) and read their datasource
+      # from SPRING_DATASOURCE_*: up.sh sets DB_URL when the service has a database.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: ${DB_URL:-}
+      SPRING_DATASOURCE_USERNAME: ${SEGMENT}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-}
+    volumes: ["hc:/hc:ro"]
+    depends_on:
+      hc-tools: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "/hc/busybox", "wget", "-q", "--spider", "http://127.0.0.1:${MGMT_PORT}/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks: [platform, internal]
+    restart: unless-stopped
+
+networks:
+  platform:
+    name: tpi-${SEGMENT:?set SEGMENT in .env}
+    external: true
+  internal: {}
+
+volumes:
+  hc: {}

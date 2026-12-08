@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.economy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.head-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19.75rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-h3);
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19.75rem;
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+  grid-template-rows: auto auto;
+}
+
+.main {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pager {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+/*
+ * While the next read is on its way the rows shown stay, inert and at full contrast (E-04), and a
+ * small spinner in their corner says it (E-01): it floats, so nothing moves when it comes and goes.
+ */
+.table-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.busy {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 1;
+}
+
+/* The panel of one student: its notices, the count and the list, one under the other. */
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.history-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+app-staff-economy-summary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Under this width the table needs the whole row, and the cards follow it: beside the cards the
+   table column drops under the 640px where the kit pager stacks its parts vertically. It follows the
+   width the page gets, not the window's (the shell rail and padding take part of it): 60rem is the
+   72rem viewport the media query used, minus the 96px rail and the 2 x 48px content padding. */
+@container (width <= 60rem) {
+  .head-row,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+
+  app-staff-economy-summary {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* What the filters button shows: the kit popover draws the button around it (ui-kit#413). */
+.filters-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.375rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+}
+
+/* Inside the popover: one field under the other, the ranges side by side. */
+.filters-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.amount {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.amount legend {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+}
+
+.panel-foot {
+  display: flex;
+  justify-content: flex-end;
+}

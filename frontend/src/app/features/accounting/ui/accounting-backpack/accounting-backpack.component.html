@@ -1,0 +1,29 @@
+<figure class="backpack" [attr.aria-label]="ariaLabel()" role="img">
+  @if (backpack().imageUrl; as src) {
+    <img class="asset" [src]="src" alt="" />
+  } @else {
+    <!-- Open backpack: the lid folds back behind the handle, the dark inside shows above the front,
+         whose rim starts on row 12 (the inventory cuts the peeking mascot there). -->
+    <svg class="art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+      <path class="shade" d="M12 1h8v2h1v3h-2V3h-6v3h-2V3h1z" />
+      <path class="shade" d="M9 5h14v1h1v4H8V6h1z" />
+      <path class="inside" d="M8 8h16v4H8z" />
+      <path class="body" d="M7 12h18v16h-1v1H8v-1H7z" />
+      <path class="light" d="M7 12h18v1H7z" />
+      <path class="light" d="M9 14h1v11H9z" />
+      <path class="gold" d="M15 12h2v3h-2z" />
+      <path class="shade" d="M10 17h12v10H10z" />
+      <path class="light" d="M11 18h10v8H11z" />
+      <path class="shade" d="M7 28h3v2H7zm15 0h3v2h-3z" />
+    </svg>
+    <span class="emblem">
+      @if (emblem(); as text) {
+        <span class="emblem-text">{{ text }}</span>
+      } @else if (backpack().emblemIcon; as icon) {
+        <generic-icon [name]="icon" [size]="28" />
+      } @else if (backpack().emblemText) {
+        <span class="emblem-text">{{ backpack().emblemText }}</span>
+      }
+    </span>
+  }
+</figure>

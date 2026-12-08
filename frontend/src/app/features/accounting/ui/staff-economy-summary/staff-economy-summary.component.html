@@ -1,0 +1,76 @@
+<aside aria-labelledby="staff-economy-summary-title">
+  <p id="staff-economy-summary-title" class="aside-title">
+    {{ 'accounting.staffEconomy.summary.title' | t }}
+  </p>
+  <div class="summary-cards">
+    @for (card of cards(); track card.key) {
+      <div class="card" [class]="card.key">
+        <generic-disclosure
+          [title]="card.title"
+          [summary]="card.rows[0].label"
+          [open]="openCard() === card.key"
+          (openChange)="toggle(card.key, $event)"
+        >
+          <!-- Decorative: the title names the resource. -->
+          <generic-item-icon disclosureLead [kind]="card.art" [size]="20" aria-hidden="true" />
+          @if (openCard() !== card.key) {
+            <span disclosureStats class="main-figure" [class]="card.rows[0].tone ?? ''">
+              {{ figure(card.rows[0]) }}
+            </span>
+          }
+          @if (card.failed) {
+            <generic-callout
+              tone="danger"
+              density="compact"
+              [title]="'accounting.staffEconomy.summary.failed' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="retry(card)">
+                {{ 'common.actions.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else {
+            <dl class="rows">
+              @for (row of card.rows; track row.key) {
+                <div class="row">
+                  <dt>
+                    @if (row.icon === 'coin') {
+                      <!-- The coin of generic-icon is decorative: the sober appearance hides it. -->
+                      <generic-item-icon kind="coin" [size]="16" aria-hidden="true" />
+                    } @else {
+                      <generic-icon [name]="row.icon" [size]="16" />
+                    }
+                    {{ row.label }}
+                    @if (row.help; as help) {
+                      <app-help-hint [topic]="help" />
+                    }
+                  </dt>
+                  <dd [class]="row.tone ?? ''">{{ figure(row) }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          <div class="foot">
+            <button
+              genericButton
+              type="button"
+              class="card-link"
+              variant="ghost"
+              size="sm"
+              (click)="filterPicked.emit(card.filter)"
+            >
+              {{ card.link }}
+              <generic-icon name="arrow-right" [size]="14" />
+            </button>
+          </div>
+        </generic-disclosure>
+        @if (card.help; as help) {
+          <app-help-hint
+            class="title-hint"
+            appHelpHintBesideTitle="generic-disclosure .title-text"
+            [topic]="help"
+          />
+        }
+      </div>
+    }
+  </div>
+</aside>

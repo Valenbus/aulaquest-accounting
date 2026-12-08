@@ -1,0 +1,144 @@
+:host {
+  display: block;
+
+  /* The detail floats under the line, anchored here. */
+  position: relative;
+}
+
+/* Nothing to show: the host takes no room, nor a gap, in the page's layout. */
+:host(:empty) {
+  display: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The line also sits over the arcade scene, a picture: each control takes the page background
+   (as the "?" and the view switch of the attempt do there) so its text and icon read on any sky.
+   The toggle is a kit button, so the surface goes on its host, with the same radius. The icon
+   button gets it only while not hovered, so the kit hover is left as the kit draws it. */
+.hide-button:not(:hover),
+.toggle {
+  border-radius: var(--radius-control);
+  background: var(--tpi-bg);
+}
+
+.toggle-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sprites {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.count {
+  color: var(--tpi-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+[aria-expanded='true'] .chevron {
+  transform: rotate(-90deg);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* The detail floats under the button, on the plain surface: the neutral badges and the loading
+   placeholders inside are drawn on the alternate one, so they keep their fill. The accent edge
+   and the card shadow lift it over the header, the questions and the scene, in every theme. */
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  z-index: 3;
+  width: min(24rem, 80vw);
+  padding: var(--space-3);
+  border: 2px solid var(--border-highlight);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--tpi-text);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tpi-text);
+}
+
+/* The same small "?" as the Clásico / Arcade control of the attempt. */
+.help-dot {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-bg);
+  color: var(--tpi-text-secondary);
+  cursor: help;
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.help-dot:hover,
+.help-dot:focus-visible {
+  border-color: var(--tpi-primary);
+  color: var(--tpi-text);
+}
+
+.help-dot:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.badge-placeholder {
+  width: 5rem;
+}
+
+.name-placeholder {
+  width: 7rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* The state of the items could not be read: a quiet line under them, with its retry beside it. */
+.state-unknown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

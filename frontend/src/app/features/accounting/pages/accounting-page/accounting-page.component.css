@@ -1,0 +1,294 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+@media (height < 920px) {
+  .page {
+    gap: var(--space-2);
+  }
+
+  .page-header {
+    padding-block: var(--space-1) 0;
+  }
+}
+
+/* A little air above the title (under the tabs of the course) and under the row, so the title
+   and its switch do not sit on the tabs nor on the card below. */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-2) var(--space-1);
+}
+
+/* Course name under the title of the backpack. */
+.subtitle {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+/* The course picker and the switch of section, one beside the other and wrapping together. */
+.title-tools {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+/*
+ * The way back to the wallet shares one cell with the title, and only one of them is seen: the
+ * link in the full list of movements, the title elsewhere. Both stay in the flow of every view, so
+ * the slot always takes the wider of the two (the link never runs over the course picker, also
+ * with the dyslexia font) and the row wraps at the same width in every view. The height is the
+ * title's alone: the link, taller, hangs centred from a box of no height, so the header does not
+ * grow when the course picker wraps to its own line on phones.
+ */
+.title-slot {
+  display: grid;
+  align-items: center;
+}
+
+.title-heading-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.title-heading-row generic-title {
+  display: inline-flex;
+  align-items: center;
+}
+
+.title-heading-row ::ng-deep .tpi-t-title,
+.title-heading-row ::ng-deep .tpi-title,
+.title-heading-row ::ng-deep h1 {
+  margin: 0;
+}
+
+.course-name {
+  color: var(--tpi-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.title-slot > * {
+  grid-area: 1 / 1;
+}
+
+.title-slot > app-back-link {
+  display: flex;
+  align-items: center;
+  block-size: 0;
+}
+
+/*
+ * Kept in place and for screen readers, only not painted, so the header does not change size. Not
+ * selectable either, so a drag over the back link does not pick up the hidden text. Its opacity
+ * paints it over the back link that shares its cell, so it lets the pointer through to the link.
+ */
+.unseen {
+  opacity: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Room kept and nothing else: not seen, not focused, not read. */
+.reserved {
+  visibility: hidden;
+}
+
+/*
+ * Latest auctions beside the backpack, and the latest movements on a row of their own. The two
+ * cards of the first row are exact halves and share the height of the taller one, so their feet
+ * line up; each row is only as tall as its cards, so a short list leaves no empty band above its
+ * foot. The kit card is a div inside generic-card, so it is only reached through ::ng-deep (as the
+ * admin dashboard does).
+ */
+.wallet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+
+  /*
+   * Room for the assistant chat launcher, fixed in the bottom-right corner, under the last card of
+   * the wallet, so its foot is not under the launcher. It is kept out of the cards: inside the
+   * Mochila card it lifted "Ver mochila" above the foot of the latest auctions beside it.
+   */
+  padding-block-end: var(--assistant-chat-reserve);
+}
+
+.wallet > * {
+  min-width: 0;
+}
+
+/* The XP moved up to the stats row, so the latest movements take their own row whole. */
+.wallet .lower-row {
+  grid-column: 1 / -1;
+}
+
+.wallet ::ng-deep generic-card,
+.wallet ::ng-deep .tpi-card {
+  height: 100%;
+}
+
+.recent-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same row as the full list of movements (wallet-movements), without its detail toggle. */
+.recent-row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.recent-row + .recent-row {
+  border-top: var(--border-width) solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+}
+
+.ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: color-mix(in srgb, var(--cf) 16%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--cf) 45%, transparent);
+  border-radius: var(--radius-control);
+}
+
+.ico.coins {
+  --cf: var(--accent-gold-fill);
+}
+
+.ico.lives {
+  --cf: var(--accent-danger-fill);
+}
+
+/* The XP is Roadmap's, and its row reads with the same accent as its cell of the row above. */
+.ico.xp {
+  --cf: var(--accent-primary-fill);
+
+  color: var(--accent-primary);
+}
+
+.recent-main {
+  min-width: 0;
+}
+
+.recent-name,
+.recent-meta {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A challenge title can be long (and wider with OpenDyslexic): the name wraps instead of being cut. */
+.recent-name {
+  overflow: visible;
+  color: var(--text-primary);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.recent-meta {
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+/* One line per resource the transaction moved, right-aligned like the full list. */
+.recent-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+/* One resource of the row, with its "Bono" tag beside it when it is a bonus. */
+.recent-part {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recent-state {
+  margin-top: var(--space-3);
+}
+
+.recent-empty {
+  margin-top: var(--space-3);
+}
+
+/*
+ * The kit writes the title of an empty state inline, before the description; these cards show
+ * it on a line of its own, above it.
+ * TODO(ui-kit#345): drop this once GenericEmptyState can stack its title over the description.
+ * ui-review: UI-004; the kit renders the title inline with no input to stack it (ui-kit#345). */
+.recent-empty ::ng-deep .tpi-empty b {
+  display: block;
+}
+
+/* The foot of the latest auctions: "Ver más" on the left and the button to the active auctions on
+   the right, pinned to the bottom like the buttons of the equipment card beside it. */
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.see-more {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-2) 0 0 auto;
+}
+
+.card-foot .see-more {
+  margin: 0;
+}
+
+/* Held at the bottom of the screen, centered on the page, while the second row is below it. */
+.more-below {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: var(--z-sticky);
+  align-self: center;
+}
+
+@media (width < 1100px) {
+  .wallet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

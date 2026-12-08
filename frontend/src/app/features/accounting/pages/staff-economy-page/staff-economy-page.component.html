@@ -1,0 +1,430 @@
+@if (forbidden()) {
+  <app-manage-forbidden-state />
+} @else {
+  <section class="economy">
+    <div class="head-row">
+      <div>
+        <h2>{{ 'accounting.staffEconomy.title' | t }}</h2>
+        <p class="sub">{{ 'accounting.staffEconomy.subtitle' | t }}</p>
+      </div>
+      <div class="head-actions">
+        @if (canAdjust()) {
+          <generic-button variant="secondary" (click)="openAdjust()">
+            <generic-icon name="coin" [size]="16" aria-hidden="true" />
+            {{ 'accounting.coinAdjustment.open' | t }}
+          </generic-button>
+        }
+      </div>
+    </div>
+
+    <app-staff-economy-totals
+      [movements]="totalsMovements()"
+      [earned]="totalsEarned()"
+      [spent]="totalsSpent()"
+      [failed]="summaryFailed()"
+      (retry)="summary.reload()"
+    />
+
+    <div class="grid">
+      <div #main class="main">
+        <app-list-filter-bar
+          [label]="'accounting.staffEconomy.filtersLabel' | t"
+          [activeCount]="activeCount()"
+          (cleared)="clearFilters()"
+        >
+          <generic-search-field
+            search
+            [placeholder]="'accounting.staffEconomy.searchPlaceholder' | t"
+            [label]="'accounting.staffEconomy.searchPlaceholder' | t"
+            [clearLabel]="'accounting.movements.clearSearch' | t"
+            [value]="search()"
+            (valueChange)="search.set($event)"
+          />
+          <!-- Every filter of the list in one panel: the choices are selects, the ranges fields. -->
+          <generic-popover
+            filters
+            placement="bottom"
+            alignment="start"
+            [width]="360"
+            [triggerLabel]="filtersTriggerLabel()"
+            [panelLabel]="'accounting.staffEconomy.filters.button' | t"
+          >
+            <span popoverTrigger class="filters-trigger" aria-hidden="true">
+              <generic-icon name="filter" [size]="16" />
+              {{ 'accounting.staffEconomy.filters.button' | t }}
+              @if (activeCount() > 0) {
+                <generic-badge size="sm">{{ activeCount() }}</generic-badge>
+              }
+            </span>
+            <div class="filters-panel">
+              <generic-select
+                [label]="'accounting.staffEconomy.filters.group.period' | t"
+                [options]="periodOptions()"
+                [value]="period()"
+                (valueChange)="pickPeriod($event)"
+              />
+              <div class="pair">
+                <generic-input
+                  type="date"
+                  [label]="'accounting.movements.rangeFrom' | t"
+                  [value]="fromDay()"
+                  (valueChange)="pickDay('from', $event)"
+                />
+                <generic-input
+                  type="date"
+                  [label]="'accounting.movements.rangeTo' | t"
+                  [error]="rangeError()"
+                  [value]="toDay()"
+                  (valueChange)="pickDay('to', $event)"
+                />
+              </div>
+              <app-multi-select-dropdown
+                [label]="'accounting.staffEconomy.filters.group.type' | t"
+                [emptyLabel]="'accounting.staffEconomy.filter.all' | t"
+                [options]="typeOptions()"
+                [selected]="selectedTypes()"
+                (selectionChange)="pickTypes($event)"
+              />
+              <generic-select
+                [label]="'accounting.staffEconomy.filters.group.direction' | t"
+                [options]="directionOptions()"
+                [value]="direction()"
+                (valueChange)="pickDirection($event)"
+              />
+              <fieldset class="pair amount">
+                <legend>{{ 'accounting.staffEconomy.filters.group.amount' | t }}</legend>
+                <generic-input
+                  inputmode="numeric"
+                  [label]="'accounting.staffEconomy.filters.amountFrom' | t"
+                  [error]="minAmountError()"
+                  [value]="minAmount()"
+                  (valueChange)="minAmount.set($event)"
+                />
+                <generic-input
+                  inputmode="numeric"
+                  [label]="'accounting.staffEconomy.filters.amountTo' | t"
+                  [error]="maxAmountError()"
+                  [value]="maxAmount()"
+                  (valueChange)="maxAmount.set($event)"
+                />
+              </fieldset>
+              <div class="panel-foot">
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="activeCount() === 0"
+                  (click)="clearFilters()"
+                >
+                  {{ 'accounting.movements.clearFilters' | t }}
+                </generic-button>
+              </div>
+            </div>
+          </generic-popover>
+          <!-- The same size as "Limpiar filtros" beside it. -->
+          <generic-button
+            end
+            variant="secondary"
+            size="sm"
+            [disabled]="!canExport()"
+            (click)="exportCsv()"
+          >
+            {{
+              (exporting()
+                ? 'accounting.staffEconomy.export.busy'
+                : 'accounting.staffEconomy.export.button'
+              ) | t
+            }}
+          </generic-button>
+        </app-list-filter-bar>
+
+        @if (roster.error()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.rosterFailed' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="roster.reload()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+
+        @if (truncatedAt(); as count) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.truncated' | t: { count }"
+          />
+        }
+
+        @if (salesFailed()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.salesFailed' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="reloadSales()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+
+        @if (salesCut()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.salesCut' | t"
+          />
+        }
+
+        @if (searchCut()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.searchCut' | t: { max: maxStudentIds }"
+          />
+        }
+
+        <div class="list" [attr.aria-busy]="busy()">
+          <p class="tpi-sr-only" role="status">
+            @if (busy()) {
+              {{ 'accounting.movements.loading' | t }}
+            } @else if (exporting()) {
+              {{ 'accounting.staffEconomy.export.busy' | t }}
+            }
+          </p>
+          @if (rangeError()) {
+            <!-- The "to" field of the panel, or the notice above when it is closed, says what to fix. -->
+          } @else if (searchUnavailable()) {
+            <!-- The notice of the roster above says why the search cannot run. -->
+          } @else if (listFailed()) {
+            <!-- ui-review: `title` here is the input of app-error-state, not the native attribute. -->
+            <app-error-state
+              [title]="'accounting.staffEconomy.loadErrorTitle' | t"
+              [description]="errorDescription()"
+              [retryLabel]="'common.actions.retry' | t"
+              (retry)="movements.reload()"
+            />
+          } @else if (firstLoad()) {
+            <div aria-hidden="true">
+              <generic-skeleton variant="text" [lines]="pageSize()" />
+            </div>
+          } @else if (!view().rows.length) {
+            <generic-empty-state
+              [title]="'accounting.movements.emptyTitle' | t"
+              [description]="'accounting.movements.emptyDescription' | t"
+            >
+              @if (isFiltered()) {
+                <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+                  {{ 'accounting.movements.clearFilters' | t }}
+                </generic-button>
+              }
+            </generic-empty-state>
+          } @else {
+            <!-- The rows shown stay, at full contrast and out of reach, until the next read
+                 arrives: the status above says it to a screen reader, the spinner to the eye. -->
+            <div class="table-wrap">
+              @if (busy()) {
+                <div class="busy" aria-hidden="true">
+                  <generic-spinner size="sm" [label]="'accounting.movements.loading' | t" />
+                </div>
+              }
+              <app-staff-movements-table
+                [inert]="busy()"
+                [movements]="view().rows"
+                [challengeTitles]="challengeTitles()"
+                (opened)="onOpened($event)"
+                (studentPicked)="openHistory($event)"
+              />
+            </div>
+            @if (view().total > 0) {
+              <generic-pagination
+                appAnnouncePagination
+                class="pager"
+                [noun]="'accounting.movements.pagination.noun' | t"
+                [showingLabel]="'accounting.movements.pagination.showing' | t"
+                [ofLabel]="'accounting.movements.pagination.of' | t"
+                [pageSizeLabel]="'accounting.movements.pagination.pageSize' | t"
+                [navLabel]="'accounting.movements.pagination.nav' | t"
+                [previousLabel]="'accounting.movements.pagination.previous' | t"
+                [nextLabel]="'accounting.movements.pagination.next' | t"
+                [pageLabel]="'accounting.movements.pagination.page' | t"
+                [page]="shownPage()"
+                [pageSize]="pageSize()"
+                [pageSizeOptions]="pageSizeOptions"
+                allowCustomPageSize
+                [total]="view().total"
+                (pageChange)="page.set($event)"
+                (pageSizeChange)="setPageSize($event)"
+              />
+            }
+          }
+        </div>
+      </div>
+
+      <app-staff-economy-summary
+        [summary]="summaryValue()"
+        [summaryFailed]="summaryFailed()"
+        [catalog]="catalogFigures()"
+        [catalogFailed]="catalogFailed()"
+        (filterPicked)="pickFromCard($event)"
+        (retrySummary)="summary.reload()"
+        (retryCatalog)="catalog.reload(); storeSales.reload()"
+      />
+    </div>
+  </section>
+
+  <!-- Every movement of one student in the course, over the list: the period and the filters of
+       the page are left as they were, and closing it goes back to the row that opened it. -->
+  <generic-drawer
+    side="right"
+    size="xl"
+    [open]="!!historyStudent()"
+    [title]="historyStudent()?.name ?? ''"
+    [subtitle]="historySubtitle()"
+    [closeLabel]="'common.actions.close' | t"
+    (closed)="closeHistory()"
+  >
+    @if (historyStudent()) {
+      <div class="history" [attr.aria-busy]="historyBusy()">
+        @if (canAdjust()) {
+          <!-- Straight to the adjustment, for this student only. -->
+          <div class="history-actions">
+            <generic-button variant="secondary" size="sm" (click)="adjustHistoryStudent()">
+              <generic-icon name="coin" [size]="16" aria-hidden="true" />
+              {{ 'accounting.coinAdjustment.open' | t }}
+            </generic-button>
+          </div>
+        }
+        <p class="tpi-sr-only" role="status">
+          @if (historyBusy()) {
+            {{ 'accounting.movements.loading' | t }}
+          } @else if (historyView().ready) {
+            {{ 'accounting.staffEconomy.history.count' | t: { count: historyView().total } }}
+          }
+        </p>
+
+        @if (historySalesFailed()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'accounting.staffEconomy.salesFailed' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="reloadHistory()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+
+        @if (historyFailed()) {
+          <!-- ui-review: `title` here is the input of app-error-state, not the native attribute. -->
+          <app-error-state
+            [title]="'accounting.staffEconomy.loadErrorTitle' | t"
+            [description]="historyErrorDescription()"
+            [retryLabel]="'common.actions.retry' | t"
+            (retry)="reloadHistory()"
+          />
+        } @else if (historyFirstLoad()) {
+          <div aria-hidden="true">
+            <generic-skeleton variant="text" [lines]="pageSize()" />
+          </div>
+        } @else if (!historyView().rows.length) {
+          <generic-empty-state
+            [title]="'accounting.staffEconomy.history.emptyTitle' | t"
+            [description]="'accounting.staffEconomy.history.emptyDescription' | t"
+          />
+        } @else {
+          <!-- The figures of the student in the whole course, from Accounting, whatever page is
+               open. The same totals as the period above the table, with the current balance. -->
+          <app-staff-economy-totals
+            class="history-totals"
+            [balance]="historyFigures().balance"
+            [movements]="historyView().total"
+            [earned]="historyFigures().earned"
+            [spent]="historyFigures().spent"
+            [failed]="historySummaryFailed()"
+            (retry)="historySummary.reload()"
+          />
+          <div class="table-wrap">
+            @if (historyBusy()) {
+              <div class="busy" aria-hidden="true">
+                <generic-spinner size="sm" [label]="'accounting.movements.loading' | t" />
+              </div>
+            }
+            <app-staff-movements-table
+              [inert]="historyBusy()"
+              idPrefix="history-"
+              [showStudent]="false"
+              [movements]="historyView().rows"
+              [challengeTitles]="challengeTitles()"
+              (opened)="onOpened($event)"
+            />
+          </div>
+          @if (historyView().total > 0) {
+            <generic-pagination
+              appAnnouncePagination
+              class="pager"
+              [noun]="'accounting.movements.pagination.noun' | t"
+              [showingLabel]="'accounting.movements.pagination.showing' | t"
+              [ofLabel]="'accounting.movements.pagination.of' | t"
+              [pageSizeLabel]="'accounting.movements.pagination.pageSize' | t"
+              [navLabel]="'accounting.movements.pagination.nav' | t"
+              [previousLabel]="'accounting.movements.pagination.previous' | t"
+              [nextLabel]="'accounting.movements.pagination.next' | t"
+              [pageLabel]="'accounting.movements.pagination.page' | t"
+              [page]="historyShownPage()"
+              [pageSize]="pageSize()"
+              [pageSizeOptions]="pageSizeOptions"
+              allowCustomPageSize
+              [total]="historyView().total"
+              (pageChange)="historyPage.set($event)"
+              (pageSizeChange)="setPageSize($event)"
+            />
+          }
+        }
+      </div>
+    }
+  </generic-drawer>
+
+  @if (canAdjust()) {
+    <!-- Credit adjustment by hand: the panel is created on open, so each adjustment starts empty.
+         It stays open while the grant is in flight and when some students were left out. -->
+    <generic-drawer
+      side="right"
+      size="lg"
+      [open]="adjustOpen()"
+      [title]="'accounting.coinAdjustment.title' | t"
+      [subtitle]="'accounting.coinAdjustment.subtitle' | t"
+      [closeLabel]="'common.actions.close' | t"
+      [beforeClose]="canCloseAdjust"
+      (closed)="closeAdjust()"
+    >
+      @if (adjustOpen() && policyValue(); as policy) {
+        <app-coin-adjustment-panel
+          [policy]="policy"
+          [preselected]="adjustPreselected()"
+          [locked]="adjustLocked()"
+          [students]="adjustStudents()"
+          [rosterLoading]="adjustListLoading()"
+          [rosterFailed]="adjustListFailed()"
+          [busy]="flow.busy()"
+          [failure]="flow.failure()"
+          [skipped]="flow.skipped()"
+          [resultMode]="flow.resultMode()"
+          [(mode)]="adjustMode"
+          (submitted)="askConfirm($event)"
+          (cancelled)="closeAdjust()"
+          (retryRoster)="reloadAdjustList()"
+        />
+      }
+    </generic-drawer>
+
+    <app-coin-grant-confirm
+      [open]="!!flow.pending()"
+      [mode]="flow.confirmMode()"
+      [message]="flow.confirmMessage()"
+      (confirmed)="confirmGrant()"
+      (cancelled)="cancelConfirm()"
+    />
+  }
+}

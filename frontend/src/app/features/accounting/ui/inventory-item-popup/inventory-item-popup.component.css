@@ -1,0 +1,149 @@
+:host {
+  display: block;
+}
+
+/* The picked item with its "Equipar" or "Quitar" action, in a popup beside its tile. It does not
+   block the list, so a double click still works. */
+.popup {
+  --arrow-size: 0.75rem;
+  --arrow-left: 50%;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 23rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+
+  /* Never taller than the window (zoomed in, or a short screen): the text scrolls inside it and
+     the action stays in reach. The overlay pushes the popup back into the window. */
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: var(--space-4);
+  color: var(--text-primary);
+  font-size: var(--fs-small);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-primary);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* The arrow points at the tile: centred, or over the tile when the popup lines up with an edge. */
+.popup[data-align='start'] {
+  --arrow-left: 2rem;
+}
+
+.popup[data-align='end'] {
+  --arrow-left: calc(100% - 2rem);
+}
+
+.popup::before {
+  position: absolute;
+  bottom: 100%;
+  left: var(--arrow-left);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  background: var(--tpi-surface);
+  border-top: 1px solid var(--tpi-primary);
+  border-left: 1px solid var(--tpi-primary);
+  content: '';
+  transform: translate(-50%, 50%) rotate(45deg);
+}
+
+.popup.above::before {
+  top: 100%;
+  bottom: auto;
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+
+.popup-body {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-4);
+  align-items: flex-start;
+  min-height: 0;
+  padding-right: var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The button and the mascot keep their size; only the text gives way. */
+.popup > :not(.popup-body) {
+  flex-shrink: 0;
+}
+
+.popup-art {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+/* The same "E" the tile draws on an item that also goes into exams. */
+.exam-mark {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  min-width: 1.1em;
+  padding: 0 var(--space-1);
+  color: var(--on-accent-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  background: var(--accent-primary-fill);
+  border: 1px solid var(--tpi-surface);
+  border-radius: var(--radius-pill);
+}
+
+.popup-title {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.popup-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.info-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* The item's kind of challenge as its badge, then where its units are. */
+.scope-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Centered at the bottom of the popup, it runs into its bottom padding so the border cuts the
+   mascot below the eyes. */
+.peek {
+  display: flex;
+  justify-content: center;
+  height: 3rem;
+  margin-bottom: calc(var(--space-4) * -1);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.peek .mascot {
+  flex: none;
+  width: 5.5rem;
+}

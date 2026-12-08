@@ -1,0 +1,21 @@
+-- =============================================================================
+-- Una orden de compra de Mercado acredita un item una sola vez por cuenta (#210).
+-- Version = timestamp real de creacion (skill migraciones-flyway). No edita V4 ni
+-- V10, que ya estan mergeadas: las completa.
+-- No toca datos ni tablas de otros modulos.
+--
+-- La idempotencia del mensaje (processed_events) es por eventId. Si Mercado reenvia
+-- la misma orden con otro eventId, el item se acreditaria dos veces. La aplicacion
+-- lo evita con la cuenta bloqueada (InventoryItemServiceImpl.creditItem no crea una
+-- segunda instancia para la misma orden); este indice es la red de seguridad en la base.
+--
+-- Por cuenta y orden, no global: una compra colectiva puede acreditar la misma orden a
+-- varias cuentas. Una orden de item es siempre una unidad (unitsPerPurchase = 1 salvo
+-- las vidas, que no pasan por ITEM_CONFIRMED), asi que no bloquea ninguna compra valida.
+--
+-- Antes de aplicarla en una base con datos, buscar duplicados (la migracion falla si hay):
+--   SELECT account_id, order_id, COUNT(*) FROM inventory_items
+--    GROUP BY account_id, order_id HAVING COUNT(*) > 1;
+-- =============================================================================
+ALTER TABLE inventory_items
+    ADD UNIQUE KEY uq_inventory_items_account_order (account_id, order_id);

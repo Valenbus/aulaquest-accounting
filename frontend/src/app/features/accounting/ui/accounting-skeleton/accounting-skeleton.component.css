@@ -1,0 +1,129 @@
+:host {
+  display: block;
+}
+
+.frame {
+  display: block;
+  min-width: 0;
+}
+
+.frame ::ng-deep .tpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.heading ::ng-deep .tpi-skeleton-title {
+  width: 40%;
+}
+
+/*
+ * A free-sized block: the kit's text bar with the height its card needs (a figure, an item tile,
+ * a progress bar). The kit has no block variant, so only the height and width change.
+ */
+.block ::ng-deep .tpi-skeleton-text {
+  margin: 0;
+}
+
+.bar ::ng-deep .tpi-skeleton-text {
+  height: var(--space-4);
+}
+
+.figure ::ng-deep .tpi-skeleton-text {
+  width: 60%;
+  height: var(--space-7);
+}
+
+.amount ::ng-deep .tpi-skeleton-text {
+  width: 4rem;
+}
+
+.tile ::ng-deep .tpi-skeleton-text {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Wallet: the coins card, the strip of resources and the latest auctions, items and movements. */
+.wallet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hero ::ng-deep .tpi-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.cards .wide {
+  grid-column: 1 / -1;
+}
+
+/* Backpack: the available items beside the backpack, as the inventory lays them out. */
+.inventory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (width < 1100px) {
+  .cards,
+  .inventory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero ::ng-deep .tpi-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 720px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

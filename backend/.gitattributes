@@ -1,0 +1,11 @@
+# Scripts de shell siempre con LF: con core.autocrlf=true en Windows, un CRLF rompe bash.
+*.sh text eol=lf
+mvnw text eol=lf
+# Hooks de git (sin extension, no entran en *.sh): con CRLF bash falla en pipefail.
+.githooks/* text eol=lf
+# Plantilla de tpi-system-compose (levantar-micro): yml y .env que lee docker compose.
+.tpi/platform/** text eol=lf
+# Repositorio Maven vendorizado (authz-starter de Identidad): Maven valida los checksums
+# contra los bytes publicados, asi que ningun archivo puede cambiar de fin de linea al
+# checkout. Sin esto, con core.autocrlf=true el .pom llega con CRLF y el build falla.
+.mvn/tpi-libs/** -text

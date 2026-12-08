@@ -1,0 +1,275 @@
+@if (tabs().length > 1) {
+  <generic-tabs
+    idPrefix="coin-adjustment"
+    [tabs]="tabs()"
+    [activeId]="mode()"
+    (activeIdChange)="pickMode($event)"
+  />
+}
+
+<section
+  class="panel"
+  [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
+  [id]="'coin-adjustment-panel-' + mode()"
+  [attr.aria-labelledby]="tabs().length > 1 ? 'coin-adjustment-tab-' + mode() : null"
+>
+  <div class="fields">
+    <!-- The reasons come from the policy, each tab with its own; never with an amount. -->
+    <generic-select
+      [label]="'accounting.coinAdjustment.reason.label' | t"
+      [placeholder]="'accounting.coinAdjustment.reason.placeholder' | t"
+      [emptyLabel]="'accounting.coinAdjustment.reason.empty' | t"
+      [error]="conceptError()"
+      [required]="true"
+      [disabled]="busy()"
+      [options]="conceptOptions()"
+      [value]="conceptCode()"
+      (valueChange)="pickConcept($event)"
+    />
+
+    @if (needsDescription()) {
+      <generic-textarea
+        [label]="'accounting.coinAdjustment.reason.description' | t"
+        [hint]="'accounting.coinAdjustment.reason.descriptionHint' | t"
+        [error]="descriptionError()"
+        [required]="true"
+        [showCount]="true"
+        [maxLength]="maxReason"
+        [rows]="2"
+        [disabled]="busy()"
+        [value]="description()"
+        (valueChange)="description.set($event)"
+        (focusout)="descriptionTouched.set(true)"
+      />
+    }
+
+    <generic-input
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [label]="'accounting.coinAdjustment.amount.label' | t"
+      [hint]="
+        'accounting.coinAdjustment.amount.hint' | t: { max: (maxAmount() | appNumber: '1.0-2') }
+      "
+      [error]="amountError()"
+      [required]="true"
+      [disabled]="busy()"
+      [value]="amountText()"
+      (valueChange)="typeAmount($event)"
+      (focusout)="amountTouched.set(true)"
+    />
+  </div>
+
+  <fieldset
+    class="students"
+    [attr.aria-describedby]="studentsError() ? 'coin-adjustment-students-error' : null"
+  >
+    <legend class="legend">{{ 'accounting.coinAdjustment.students.legend' | t }}</legend>
+
+    @if (rosterFailed()) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'accounting.coinAdjustment.students.loadFailed' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="retryRoster.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (rosterLoading()) {
+      <div class="list-loading" aria-busy="true">
+        <p class="tpi-sr-only" role="status">
+          {{ 'accounting.coinAdjustment.students.loading' | t }}
+        </p>
+        <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+      </div>
+    } @else if (!students().length) {
+      <!-- Locked to a student with no active account (their history still lists them): it says so,
+           and the adjustment cannot be sent. -->
+      <p class="muted" [attr.role]="locked() ? 'status' : null">
+        {{
+          (locked()
+            ? 'accounting.coinAdjustment.students.lockedEmpty'
+            : 'accounting.coinAdjustment.students.empty'
+          ) | t
+        }}
+      </p>
+    } @else if (locked()) {
+      <!-- From the history of one student: the adjustment is for them, and nobody else is offered. -->
+      <ul class="list locked">
+        @for (student of students(); track student.userId) {
+          <li class="locked-student">
+            <generic-avatar aria-hidden="true" size="sm" [name]="student.name ?? ''" />
+            <span class="locked-text">
+              <strong>{{ student.name ?? ('accounting.staffEconomy.unknownStudent' | t) }}</strong>
+              @if (student.studentNumber) {
+                <span class="muted">
+                  {{
+                    'accounting.coinAdjustment.students.number'
+                      | t: { number: student.studentNumber }
+                  }}
+                </span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <generic-search-field
+        [label]="'accounting.coinAdjustment.students.search' | t"
+        [placeholder]="'accounting.coinAdjustment.students.search' | t"
+        [clearLabel]="'accounting.movements.clearSearch' | t"
+        [disabled]="busy()"
+        [value]="search()"
+        (valueChange)="search.set($event)"
+      />
+
+      @if (!visible().length) {
+        <p class="muted" role="status">{{ 'accounting.coinAdjustment.students.noMatch' | t }}</p>
+      } @else {
+        <ul class="list" [attr.aria-label]="'accounting.coinAdjustment.students.legend' | t">
+          <!-- One more row of the list, only without a search: it picks the whole course. -->
+          @if (!searching()) {
+            <li class="select-all">
+              <generic-checkbox
+                [label]="'accounting.coinAdjustment.students.selectAll' | t"
+                [description]="
+                  'accounting.coinAdjustment.students.visibleCount'
+                    | t: { selected: selectedCount(), total: students().length }
+                "
+                [disabled]="busy()"
+                [checked]="allSelected()"
+                (checkedChange)="toggleAll($event)"
+              />
+            </li>
+          }
+          @for (student of visible(); track student.userId) {
+            <li>
+              <generic-checkbox
+                [label]="student.name ?? ('accounting.staffEconomy.unknownStudent' | t)"
+                [description]="
+                  student.studentNumber
+                    ? ('accounting.coinAdjustment.students.number'
+                      | t: { number: student.studentNumber })
+                    : ''
+                "
+                [disabled]="busy()"
+                [checked]="isSelected(student.userId)"
+                (checkedChange)="toggle(student.userId, $event)"
+              />
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @if (studentsError()) {
+      <p id="coin-adjustment-students-error" class="field-error">{{ studentsError() }}</p>
+    }
+  </fieldset>
+
+  <div class="result" aria-live="polite">
+    <!-- "Nobody could get it" is said by the list of who and why, never on its own. -->
+    @if (visibleFailure(); as failed) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'accounting.coinAdjustment.errors.' + failed.kind | t"
+      />
+    }
+    @if (shownSkipped().length) {
+      <generic-callout
+        tone="warning"
+        density="compact"
+        [title]="
+          (shownSkipped().length === 1
+            ? 'accounting.coinAdjustment.skipped.titleOne'
+            : 'accounting.coinAdjustment.skipped.title'
+          ) | t: { count: shownSkipped().length }
+        "
+      >
+        <!-- Closed at first: the arrow opens who was left out and why. -->
+        <ul class="skipped" id="coin-adjustment-skipped" [hidden]="!skippedOpen()">
+          @for (student of shownSkipped(); track student.id) {
+            <li>
+              <strong>{{ student.name }}</strong>
+              — {{ student.reasonKey | t }}
+            </li>
+          }
+        </ul>
+        <button
+          action
+          genericIconButton
+          size="sm"
+          type="button"
+          class="skipped-toggle"
+          aria-controls="coin-adjustment-skipped"
+          [attr.aria-expanded]="skippedOpen()"
+          [attr.aria-label]="
+            (skippedOpen()
+              ? 'accounting.coinAdjustment.skipped.hide'
+              : 'accounting.coinAdjustment.skipped.show'
+            ) | t
+          "
+          (click)="skippedOpen.set(!skippedOpen())"
+        >
+          <generic-icon class="chevron" name="chevron" [size]="16" aria-hidden="true" />
+        </button>
+      </generic-callout>
+    }
+  </div>
+
+  <footer class="footer">
+    <p class="summary" aria-live="polite">
+      {{
+        (selectedCount() === 1
+          ? 'accounting.coinAdjustment.summary.selectedOne'
+          : 'accounting.coinAdjustment.summary.selected'
+        ) | t: { count: selectedCount() }
+      }}
+      @if (total() !== null && selectedCount()) {
+        ·
+        {{
+          'accounting.coinAdjustment.summary.total' | t: { total: (total() | appNumber: '1.0-0') }
+        }}
+      }
+    </p>
+    <!-- Right above the send button, while it is off: everything still missing to turn it on. -->
+    @if (missingKeys().length) {
+      <generic-callout
+        id="coin-adjustment-missing"
+        class="missing"
+        tone="info"
+        density="compact"
+        [title]="
+          'accounting.coinAdjustment.missing.title'
+            | t: { action: ('accounting.coinAdjustment.submit.' + mode() | t) }
+        "
+      >
+        <ul class="missing-list">
+          @for (key of missingKeys(); track key) {
+            <li>{{ key | t }}</li>
+          }
+        </ul>
+      </generic-callout>
+    }
+    <div class="actions">
+      <generic-button variant="ghost" [disabled]="busy()" (click)="cancelled.emit()">
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button
+        [variant]="mode() === 'debit' ? 'danger' : 'primary'"
+        [disabled]="!canSubmit()"
+        [ariaDescribedBy]="missingKeys().length ? 'coin-adjustment-missing' : null"
+        (click)="submit()"
+      >
+        {{
+          (busy()
+            ? 'accounting.coinAdjustment.submit.busy'
+            : 'accounting.coinAdjustment.submit.' + mode()
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  </footer>
+</section>

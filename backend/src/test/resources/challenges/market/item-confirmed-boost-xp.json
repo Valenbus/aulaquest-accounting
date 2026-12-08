@@ -1,0 +1,21 @@
+{
+  "event_id": "6a2d3e4f-5b6c-4d7e-8f90-ab1c2d3e4f50",
+  "event_type": "ITEM_CONFIRMED",
+  "event_version": 1,
+  "timestamp": "2026-10-19T12:00:00Z",
+  "producer": "market-service",
+  "payload": {
+    "student_id": "usr-student-001",
+    "course_id": "COURSE_PROG4_2026",
+    "order_id": "c73e1c66-419b-4b21-b0db-6e65b7f1165d",
+    "catalog_item_id": "ITEM-PLACEHOLDER-1",
+    "item_name": "Boost XP",
+    "item_type": "BOOST_XP",
+    "effect": "BOOST_XP",
+    "usable_in_exams": true, "max_charges": 2,
+    "applicable_challenge_scope": "ALL",
+    "multiplier": 1.5,
+    "duration_minutes": null,
+    "consumption_rule": "CONSUME_ON_PASS_ONLY"
+  }
+}

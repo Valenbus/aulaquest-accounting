@@ -1,0 +1,445 @@
+<section class="ledger" aria-labelledby="wallet-movements-title">
+  <header class="head">
+    <div class="title-row">
+      <h2 id="wallet-movements-title" class="title">
+        <generic-icon name="coin" [size]="18" />
+        {{ 'accounting.movements.title' | t }}
+      </h2>
+      <app-help-hint [topic]="help.movements" />
+      @if (refreshing()) {
+        <!-- For the eye: the status of the list tells a screen reader. -->
+        <span aria-hidden="true">
+          <generic-spinner size="sm" [label]="'accounting.movements.loading' | t" />
+        </span>
+      }
+    </div>
+    @if (!loading() && !error() && !rangeProblem()) {
+      <span class="count" aria-live="polite">{{ countLabel() }}</span>
+    }
+  </header>
+
+  <div class="filters" [class.has-range]="isCustom()">
+    <generic-search-field
+      class="search"
+      [label]="'accounting.movements.searchLabel' | t"
+      [placeholder]="'accounting.movements.searchPlaceholder' | t"
+      [clearLabel]="'accounting.movements.clearSearch' | t"
+      [value]="query()"
+      (valueChange)="query.set($event)"
+    />
+    <generic-select
+      [label]="'accounting.movements.resource' | t"
+      [options]="resourceOptions()"
+      [value]="resource()"
+      (valueChange)="onResourceChange($event)"
+    />
+    <generic-select
+      [label]="'accounting.movements.period' | t"
+      [options]="periodOptions()"
+      [value]="period()"
+      (valueChange)="onPeriodChange($event)"
+    />
+    @if (isCustom()) {
+      <generic-input
+        type="date"
+        [label]="'accounting.movements.rangeFrom' | t"
+        [value]="rangeFrom()"
+        (valueChange)="rangeFrom.set($event)"
+      />
+      <generic-input
+        type="date"
+        [label]="'accounting.movements.rangeTo' | t"
+        [value]="rangeTo()"
+        (valueChange)="rangeTo.set($event)"
+      />
+    }
+    <!-- Last, so the fields above keep their row and Tab follows what the eye reads. -->
+    <generic-segmented
+      class="direction"
+      size="sm"
+      [label]="'accounting.movements.directionLabel' | t"
+      [options]="directionOptions()"
+      [value]="direction()"
+      (valueChange)="onDirectionChange($event)"
+    />
+  </div>
+
+  @if (rangeProblem(); as problem) {
+    <p class="notice" role="note">
+      {{ 'accounting.movements.range.' + problem | t }}
+    </p>
+  } @else if (!loading() && !error()) {
+    <!-- Live as a whole: a new period announces the coins figures too, not only lives and XP. -->
+    <div class="period" aria-live="polite">
+      <!-- Each stat reads its label, its value and when it counts: "Acreditados +20, en el período elegido". -->
+      <ul class="stats">
+        @if (showTotals() && !totalsError()) {
+          <li>
+            <generic-stat
+              layout="inline"
+              appearance="plain"
+              itemKind="coin"
+              tone="success"
+              [label]="'accounting.movements.stats.credited' | t"
+              [value]="credited()"
+              [hint]="'accounting.movements.stats.periodHint' | t"
+            />
+          </li>
+          <li>
+            <generic-stat
+              layout="inline"
+              appearance="plain"
+              itemKind="coin"
+              [tone]="spentTone()"
+              [label]="'accounting.movements.stats.spent' | t"
+              [value]="spent()"
+              [hint]="'accounting.movements.stats.periodHint' | t"
+            />
+          </li>
+        }
+        @if (reservedCoins() !== null) {
+          <li>
+            <generic-stat
+              layout="inline"
+              appearance="plain"
+              itemKind="coin"
+              [label]="'accounting.movements.stats.reserved' | t"
+              [value]="format(reservedCoins() ?? 0)"
+              [hint]="'accounting.movements.stats.nowHint' | t"
+            />
+          </li>
+        }
+      </ul>
+      @if (showTotals()) {
+        <p class="summary">
+          <span>{{ 'accounting.movements.inPeriod' | t }}</span>
+          @if (!totalsError()) {
+            <span class="tot">
+              <generic-item-icon kind="heart" [size]="16" />
+              <b [class.down]="(livesLost() ?? 0) > 0">
+                {{ livesLost() === null ? '—' : format(livesLost() ?? 0) }}
+              </b>
+              <span class="muted">{{ livesUnit() }}</span>
+            </span>
+          }
+          <span class="tot">
+            <generic-icon name="star" [size]="16" />
+            <b [class.up]="xpNet() > 0" [class.down]="xpNet() < 0">{{ signed(xpNet()) }}</b>
+            <span class="muted">{{ 'accounting.movements.units.xp' | t }}</span>
+          </span>
+        </p>
+      }
+      @if (isFiltered()) {
+        <generic-button class="clear" variant="quiet" size="sm" (click)="clearFilters()">
+          {{ 'accounting.movements.clearFilters' | t }}
+        </generic-button>
+      }
+    </div>
+    @if (truncatedAt(); as limit) {
+      <p class="notice" role="note">
+        {{ 'accounting.movements.truncated' | t: { count: limit } }}
+      </p>
+    }
+    @if (xpTruncatedAt(); as limit) {
+      <p class="notice" role="note">
+        {{ 'accounting.movements.xpTruncated' | t: { count: limit } }}
+      </p>
+    }
+    @if (xpPlacementError()) {
+      <generic-callout
+        class="xp-incomplete"
+        tone="danger"
+        density="compact"
+        [title]="'accounting.movements.xpPlacementFailed' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="xpPlacementRetry.emit()">
+          {{ 'accounting.errors.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    @if (showTotals() && totalsError()) {
+      <generic-callout
+        class="totals-failed"
+        tone="danger"
+        density="compact"
+        [title]="'accounting.movements.totalsFailed' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="totalsRetry.emit()">
+          {{ 'accounting.errors.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+  }
+
+  <p class="tpi-sr-only" role="status">
+    @if (refreshing()) {
+      {{ 'accounting.movements.loading' | t }}
+    }
+  </p>
+  <div class="body" aria-live="polite" [attr.aria-busy]="refreshing()">
+    @if (rangeProblem()) {
+      <!-- Nothing was asked for: the notice above says what is missing. -->
+    } @else if (loading()) {
+      <div
+        class="state"
+        role="status"
+        aria-busy="true"
+        [attr.aria-label]="'accounting.movements.loading' | t"
+      >
+        <generic-skeleton variant="text" [lines]="5" />
+      </div>
+    } @else if (error()) {
+      <generic-empty-state
+        [title]="'accounting.movements.loadErrorTitle' | t"
+        [description]="'accounting.movements.loadErrorDescription' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'accounting.errors.retry' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else if (groups().length === 0) {
+      <generic-empty-state
+        [title]="'accounting.movements.emptyTitle' | t"
+        [description]="'accounting.movements.emptyDescription' | t"
+      >
+        @if (isFiltered()) {
+          <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+            {{ 'accounting.movements.clearFilters' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else {
+      @for (group of groups(); track group.key) {
+        <div class="day">
+          <h3 class="day-label">{{ group.label }}</h3>
+          <span class="day-net">{{ group.net }}</span>
+        </div>
+        <!-- Out of reach until the next read arrives; the pager stays, with its focus. -->
+        <ul class="list" [inert]="refreshing()">
+          @for (movement of group.movements; track movement.id) {
+            <li class="row" [class.open]="openId() === movement.id">
+              <div class="line">
+                <span class="ico" [class]="movement.resource" aria-hidden="true">
+                  <!-- The XP has no item sprite: it is the same star the XP card uses. -->
+                  @if (movement.resource === 'xp') {
+                    <generic-icon name="star" [size]="22" />
+                  } @else {
+                    <generic-item-icon
+                      [kind]="art(movement).kind"
+                      [tier]="art(movement).tier"
+                      [size]="22"
+                    />
+                  }
+                </span>
+                <div class="main">
+                  <p class="name">{{ movement.title }}</p>
+                  <p class="meta">{{ time(movement) }}</p>
+                </div>
+                <!-- One line per resource the transaction moved: the coins it cost and what it gave. -->
+                <p class="amount">
+                  @for (part of parts(movement); track part.id) {
+                    <!-- A bonus says so before its amount; its unit already tells a screen reader. -->
+                    <span class="part">
+                      @if (isBonus(part)) {
+                        <generic-badge
+                          class="bonus-tag"
+                          tone="gold"
+                          appearance="soft"
+                          size="sm"
+                          aria-hidden="true"
+                        >
+                          {{ 'accounting.movements.detail.bonus' | t }}
+                        </generic-badge>
+                      }
+                      <app-resource-amount
+                        [amount]="part.amount"
+                        [resource]="part.resource"
+                        [art]="part.item?.art"
+                        [unit]="unit(part)"
+                      />
+                    </span>
+                  }
+                  @if (balanceLabel(movement); as balance) {
+                    <span class="balance">{{ balance }}</span>
+                  }
+                  @if (unchanged(movement)) {
+                    <span class="unchanged">{{ 'accounting.movements.unchanged' | t }}</span>
+                  }
+                </p>
+                <button
+                  genericButton
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  class="more"
+                  [attr.aria-expanded]="openId() === movement.id"
+                  [attr.aria-controls]="'movement-' + movement.id"
+                  (click)="toggle(movement)"
+                >
+                  {{ 'accounting.movements.more' | t }}
+                  <generic-icon class="chevron" name="chevron" [size]="14" />
+                </button>
+              </div>
+              @if (openId() === movement.id) {
+                <!-- The title already says what the movement was and where it comes from. -->
+                <div class="detail" [id]="'movement-' + movement.id">
+                  <dl class="fields">
+                    @for (leg of itemLegs(movement); track leg.id) {
+                      <div>
+                        <!-- What a purchase gave, or what a challenge did with the item: "Uso en desafío". -->
+                        <dt>
+                          {{
+                            (leg.item.purchase
+                              ? 'accounting.movements.detail.item'
+                              : leg.item.kindKey
+                            ) | t
+                          }}
+                        </dt>
+                        <dd class="item">
+                          <generic-item-icon
+                            [kind]="leg.item.art.kind"
+                            [tier]="leg.item.art.tier"
+                            [size]="22"
+                          />
+                          {{ leg.item.itemName }}
+                        </dd>
+                      </div>
+                    }
+                    @if (
+                      movement.orderId &&
+                      itemLegs(movement).length === 0 &&
+                      (openItemLoading() || openItem() || openItemFailed())
+                    ) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.item' | t }}</dt>
+                        @if (openItem(); as item) {
+                          <dd class="item">
+                            <generic-item-icon [kind]="item.kind" [size]="22" />
+                            {{ item.name ?? ('accounting.movements.detail.itemFallback' | t) }}
+                          </dd>
+                        } @else if (openItemFailed()) {
+                          <dd class="item item-failed">
+                            {{ 'accounting.movements.detail.itemFailed' | t }}
+                          </dd>
+                        } @else {
+                          <dd
+                            class="item"
+                            aria-busy="true"
+                            [attr.aria-label]="'accounting.movements.detail.itemLoading' | t"
+                          >
+                            <generic-skeleton variant="text" [lines]="1" />
+                          </dd>
+                        }
+                      </div>
+                    }
+                    @if (movement.item; as item) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.movedItem' | t }}</dt>
+                        <dd class="item">
+                          <generic-item-icon
+                            [kind]="item.art.kind"
+                            [tier]="item.art.tier"
+                            [size]="22"
+                          />
+                          {{ item.itemName }}
+                        </dd>
+                      </div>
+                      @if (item.maxUses > 1) {
+                        <div>
+                          <dt>{{ 'accounting.movements.detail.usesLeft' | t }}</dt>
+                          <dd>
+                            {{
+                              'accounting.inventory.uses'
+                                | t: { left: item.usesLeft, max: item.maxUses }
+                            }}
+                          </dd>
+                        </div>
+                      }
+                    }
+                    @if (movement.note) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.note' | t }}</dt>
+                        <dd>{{ movement.note }}</dd>
+                      </div>
+                    }
+                    @if (hasBonus(movement)) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.bonus' | t }}</dt>
+                        <dd>{{ 'accounting.movements.detail.bonusValue' | t }}</dd>
+                      </div>
+                    }
+                    <div>
+                      <dt>{{ 'accounting.movements.detail.date' | t }}</dt>
+                      <dd>{{ when(movement) }}</dd>
+                    </div>
+                    @if (movement.reversed) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.status' | t }}</dt>
+                        <dd>{{ 'accounting.movements.detail.reversed' | t }}</dd>
+                      </div>
+                    }
+                  </dl>
+                  <dl class="amount-field">
+                    <div>
+                      <dt>{{ 'accounting.movements.detail.amount' | t }}</dt>
+                      @for (part of parts(movement); track part.id) {
+                        <dd>
+                          @if (isBonus(part)) {
+                            <generic-badge
+                              class="bonus-tag"
+                              tone="gold"
+                              appearance="soft"
+                              size="sm"
+                              aria-hidden="true"
+                            >
+                              {{ 'accounting.movements.detail.bonus' | t }}
+                            </generic-badge>
+                          }
+                          <app-resource-amount
+                            [amount]="part.amount"
+                            [resource]="part.resource"
+                            [art]="part.item?.art"
+                            [unit]="unit(part)"
+                            [size]="22"
+                          />
+                        </dd>
+                      }
+                    </div>
+                    <!-- Its own pair: a screen reader must not read the balance as one more amount. -->
+                    @if (balanceValue(movement); as balance) {
+                      <div>
+                        <dt>{{ 'accounting.movements.detail.balance' | t }}</dt>
+                        <dd class="balance">{{ balance }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (total() > pageSizeOptions[0]) {
+        <generic-pagination
+          appAnnouncePagination
+          class="pager"
+          [noun]="'accounting.movements.pagination.noun' | t"
+          [showingLabel]="'accounting.movements.pagination.showing' | t"
+          [ofLabel]="'accounting.movements.pagination.of' | t"
+          [pageSizeLabel]="'accounting.movements.pagination.pageSize' | t"
+          [navLabel]="'accounting.movements.pagination.nav' | t"
+          [previousLabel]="'accounting.movements.pagination.previous' | t"
+          [nextLabel]="'accounting.movements.pagination.next' | t"
+          [pageLabel]="'accounting.movements.pagination.page' | t"
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [total]="total()"
+          (pageChange)="goToPage($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
+    }
+  </div>
+</section>

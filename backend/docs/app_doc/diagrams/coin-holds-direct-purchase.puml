@@ -1,0 +1,78 @@
+@startuml
+title Compra directa: reserva y confirmación del hold de monedas
+
+participant "Mercado" as M
+queue "market.events" as KM
+queue "accounting.events" as K
+participant "HoldCommandsInboundHandler\n+ HoldEventListener" as L
+participant "HoldCommandParser" as P
+participant "HoldCommandProcessor" as HP
+participant "CommandReplyProcessor" as CR
+participant "HoldTransactionServiceImpl" as HT
+database "processed_events" as PE
+database "student_accounts\ncoin_holds" as DB
+participant "LedgerWriteService" as LW
+database "outbox_events" as O
+
+== Reserva ==
+M -> K : HOLD_CREATE_REQUESTED\n(orderId, DIRECT_PURCHASE, amount)
+K -> L : onCommand(envelope)
+L -> P : valida formato\n(UUID de orderId, campos, motivos)
+P --> L : HoldCommand.Create
+L -> HP : process(context, command)
+HP -> CR : process(...)
+activate CR
+note right of CR : transacción del intento
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> HP : apply()
+HP -> HT : createHold(...)
+HT -> DB : lock de la cuenta (FOR UPDATE)
+HT -> DB : ¿ya hay hold para la orden?\n(en cualquier estado)
+HT -> DB : INSERT coin_hold PENDING\nexpiresAt = ahora + 300 s
+HT -> DB : reservedBalance += amount
+HP --> CR : HOLD_CREATED
+CR -> O : INSERT HOLD_CREATED
+CR -> PE : guarda la respuesta
+CR -> CR : commit
+deactivate CR
+note over HP : después del commit:\nauditoría HOLD_CREATE SUCCESS\nmétrica create / applied
+O -> K : relay publica HOLD_CREATED\n(published_at al confirmar el broker)
+K -> M : HOLD_CREATED (holdId, expiresAt)
+
+== Acreditación del ítem (inventario, independiente del hold) ==
+M -> KM : ITEM_CONFIRMED (orderId)
+note over KM : lo atiende inventario; ver\nknown-purchase-failures.md, casos 1 a 4
+
+== Confirmación ==
+M -> K : HOLD_CONFIRM_REQUESTED (holdId)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Confirm)
+HP -> CR : process(...)
+activate CR
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> HP : apply()
+HP -> HT : confirmHold(holdId)
+HT -> DB : lock de la cuenta y después del hold
+HT -> HT : requirePending
+HT -> DB : totalBalance -= amount\nreservedBalance -= amount
+HT -> LW : appendDebitEntry(DIRECT_PURCHASE_DEBIT)
+LW -> DB : INSERT coins_ledgers
+LW -> O : INSERT BALANCE_DEBITED
+HT -> DB : hold COMMITTED
+HP --> CR : HOLD_CONFIRMED
+CR -> O : INSERT HOLD_CONFIRMED
+CR -> PE : guarda la respuesta
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_CONFIRMED
+
+== Rechazo (por ejemplo, saldo insuficiente) ==
+HT -[#red]-> HP : InsufficientBalanceException
+HP -[#red]-> CR : HoldCommandRejectedException
+note right of CR : se revierte la transacción del intento\n(saldos, hold e idempotencia)
+CR -> O : en una transacción nueva:\nHOLD_REJECTED (INSUFFICIENT_BALANCE)
+O -> K : relay publica
+K -> M : HOLD_REJECTED
+
+@enduml

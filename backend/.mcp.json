@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "skillhub": {
+      "type": "http",
+      "url": "https://marketplace-utn.tech/api/mcp",
+      "headers": { "Authorization": "Bearer ${SKILL_HUB_API_KEY}" }
+    }
+  }
+}

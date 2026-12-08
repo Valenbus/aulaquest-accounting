@@ -1,0 +1,13 @@
+-- =============================================================================
+-- V12: elimina el trigger de auditoría AFTER UPDATE de outbox_events.
+-- outbox_events solo cambia por una transición operativa (published_at pasa de
+-- NULL a una fecha cuando el relay confirma la publicación), no por una
+-- corrección de negocio. Es el mismo criterio que V10 ya aplica a coins_ledgers
+-- y lives_ledgers (append-only por diseño de dominio -> solo trigger de INSERT):
+-- sin este DROP, cada evento dejaba 2 filas en outbox_events_audit (una por el
+-- INSERT y otra por el UPDATE) que nunca se purgan, porque el job diario de
+-- purga solo borra outbox_events, no su tabla de auditoría.
+-- V10 ya está mergeada a develop/main: no se edita, se corrige con esta
+-- migración nueva (ver skill migraciones-flyway).
+-- =============================================================================
+DROP TRIGGER trg_outbox_events_au;

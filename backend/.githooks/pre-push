@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Hook opcional, por persona: git config core.hooksPath .githooks
+# Corre check-migrations.sh contra develop antes de cada push, para avisar temprano
+# si la rama rompe alguna regla de migraciones. No reemplaza al revisor: es solo
+# feedback inmediato para quien lo tenga activado.
+# Revisa cada ref que se pushea (git las pasa por stdin), no el HEAD local: con
+# "git push origin otra-rama" se chequea otra-rama.
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+script="$repo_root/.github/scripts/check-migrations.sh"
+zero_sha="0000000000000000000000000000000000000000"
+
+if [ ! -f "$script" ]; then
+    exit 0
+fi
+
+git fetch origin develop --quiet 2>/dev/null || true
+
+failed=0
+# Cada linea: <ref local> <sha local> <ref remota> <sha remota>.
+while read -r local_ref local_sha _remote_ref _remote_sha; do
+    # Borrar una rama remota no agrega migraciones.
+    [ "$local_sha" = "$zero_sha" ] && continue
+    # < /dev/null: que el script no se coma las lineas que siguen en el stdin.
+    if ! bash "$script" origin/develop "$local_sha" < /dev/null; then
+        echo "pre-push: $local_ref rompe reglas de migraciones (ver arriba)." >&2
+        failed=1
+    fi
+done
+
+if [ "$failed" -ne 0 ]; then
+    echo "" >&2
+    echo "pre-push: check-migrations.sh encontro violaciones. Corregilas antes de" >&2
+    echo "pushear, o desactiva el hook por esta vez con --no-verify si estas seguro." >&2
+    exit 1
+fi

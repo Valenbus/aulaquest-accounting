@@ -1,0 +1,41 @@
+<div class="menu">
+  <div class="head">
+    <p class="title">{{ 'accounting.inventory.slotMenu.title' | t: { scope: scope() } }}</p>
+    <p class="subtitle">{{ 'accounting.inventory.slotMenu.subtitle' | t }}</p>
+  </div>
+  @if (rows().length === 0) {
+    <p class="empty" role="status">{{ 'accounting.inventory.slotMenu.empty' | t }}</p>
+  } @else {
+    <div
+      class="list"
+      role="menu"
+      [attr.aria-label]="'accounting.inventory.slotMenu.title' | t: { scope: scope() }"
+    >
+      @for (row of rows(); track row.item.id) {
+        <button
+          genericButton
+          variant="quiet"
+          type="button"
+          role="menuitem"
+          class="choice"
+          [attr.aria-label]="row.item.name + ', ' + row.uses"
+          [disabled]="saving()"
+          (click)="chosen.emit(row.item.id)"
+        >
+          <span class="sprite" aria-hidden="true">
+            <generic-item-icon
+              [kind]="row.item.art.kind"
+              [tier]="row.item.art.tier"
+              [variant]="row.item.art.variant ?? 'default'"
+              [size]="28"
+            />
+          </span>
+          <span class="text">
+            <span class="name">{{ row.item.name }}</span>
+            <span class="uses">{{ row.uses }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  }
+</div>

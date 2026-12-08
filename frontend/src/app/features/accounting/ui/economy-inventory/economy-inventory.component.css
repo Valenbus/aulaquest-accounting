@@ -1,0 +1,337 @@
+:host {
+  display: block;
+}
+
+/* Available items on the left, the equipped items panel on the right (Figma "Mochila"): the panel is
+   a column with a rule on its left, not a card. The item movements open in a drawer from the page
+   header. The picked item opens in a popup beside its tile. */
+.inventory {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'items bag';
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+/* Equipped items: a column with a rule on its left. */
+.suitcase {
+  grid-area: bag;
+  min-width: 0;
+}
+
+.catalog {
+  grid-area: items;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.catalog-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* "Ítems disponibles": the small bold secondary title of the design. */
+.catalog-title {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+/* The list keeps its look while an item is dragged over it. */
+.pool .cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.drag {
+  display: inline-flex;
+  touch-action: pan-y;
+}
+
+/* The placeholder of a list tile is a copy of it, so this component's styles reach it. Besides the
+   list, where it stays as the faded ghost of the tile, the CDK puts one straight into the slot the
+   tile is dragged over, and there it would show a square more than the slot has until the drop
+   animation ends. The slots draw in another component, so their own styles do not reach it. */
+.drag.cdk-drag-placeholder {
+  display: none;
+}
+
+.pool .drag.cdk-drag-placeholder {
+  display: inline-flex;
+}
+
+/* With a slot chosen, the items that cannot go in its row fade so the ones that can stand out. */
+.drag.off-target {
+  opacity: 0.35;
+  transition: opacity 150ms ease;
+}
+
+.drag.off-target:hover,
+.drag.off-target:focus-within {
+  opacity: 0.6;
+}
+
+/* Every item glows in the colour of its scope, as the kit tile marks it; a chosen slot dims the rest. */
+.drag[data-glow='general'] {
+  --glow-color: var(--accent-gold-fill);
+}
+
+.drag[data-glow='practice'] {
+  --glow-color: var(--accent-danger-fill);
+}
+
+/* Green like the Teóricos badge, the same in every palette. */
+.drag[data-glow='theory'] {
+  --glow-color: var(--accent-success-fill);
+}
+
+/* A ring in the scope colour with a soft halo that breathes, drawn behind the tile so the units
+   badge stays on top; the list keeps room for the halo. */
+.drag.glow {
+  position: relative;
+  justify-self: start;
+  isolation: isolate;
+}
+
+.drag.glow::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 2px var(--glow-color),
+    0 0 8px 1px color-mix(in srgb, var(--glow-color) 55%, transparent);
+  pointer-events: none;
+  content: '';
+  animation: scope-glow 2s ease-in-out infinite;
+}
+
+@keyframes scope-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drag.glow::after {
+    animation: none;
+  }
+}
+
+.cdk-drag-preview {
+  opacity: 0.9;
+}
+
+/* The tiles of the kit in as many columns as fit, 12px between rows and 8px between columns. */
+.pool {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-3) var(--space-2);
+  align-content: start;
+  min-height: 8.5rem;
+}
+
+/* TODO(ui-kit#589): generic-item-tile has a fixed 52px size; the list draws its tiles a quarter
+   larger, as a whole so the icon, the scope marker and the units badge keep their proportions.
+   It goes by a class of the draggable and not by the list it sits in, because the copy that floats
+   while it is dragged hangs from the body, outside of the list. */
+.drag.large-tile app-accounting-item-slot {
+  zoom: var(--tile-zoom);
+}
+
+.pool:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.pool .empty {
+  grid-column: 1 / -1;
+}
+
+/* With nothing to list there are no card columns to span, so a narrow list shows the message whole. */
+.pool:has(> .empty) {
+  display: block;
+}
+
+/* At the foot of the list, across its whole width. The kit pager lays itself out by the width of
+   its host, so the host takes the row: centred by content it measured 0px and stacked its
+   buttons in a column. */
+.pagination {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.pagination generic-pagination {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.status {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.status.error {
+  color: var(--urgent);
+}
+
+/* Side by side, the list takes the height the panel gives the row, and a page is as many cards as
+   fit there (EconomyInventoryComponent measures it), so the list pages instead of growing. */
+@media (width >= 900px) {
+  .inventory {
+    align-items: stretch;
+  }
+
+  /* The panel: a rule on its left, 32px of air after it. */
+  .suitcase {
+    padding-inline-start: var(--space-6);
+    border-inline-start: var(--border-width) solid var(--tpi-border);
+  }
+
+  /* Its own content does not size it, so a long list never stretches the row. */
+  .pool {
+    flex: 1 1 0;
+    min-height: 10rem;
+    contain: size;
+    overflow: hidden;
+  }
+
+  /* The list clips what overflows it, and the scope ring of a card (2px plus its soft halo) sticks
+     out of the card. So the list has room for the halo on every side, handed back with a negative
+     margin so the cards stay where the design puts them. The page size already discounts padding. */
+  .inventory:not(.menu-layout) .pool {
+    padding: var(--space-3);
+    margin: calc(-1 * var(--space-3));
+  }
+}
+
+/* On medium/laptop displays, the suitcase column stays compact so the catalog has ample space
+   to keep the search, filters and sort controls on a single line. */
+@media (width >= 900px) and (width < 1400px) {
+  .inventory {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  }
+}
+
+/* On short desktop displays, gaps tighten so the layout fits comfortably without vertical scroll. */
+@media (width >= 900px) and (height < 920px) {
+  .inventory {
+    gap: var(--space-3);
+  }
+
+  .catalog {
+    gap: var(--space-3);
+  }
+}
+
+/* Under 900px the panel goes under the list, across the whole width and without the rule. */
+@media (width < 900px) {
+  .inventory {
+    grid-template:
+      'items'
+      'bag'
+      / minmax(0, 1fr);
+  }
+}
+
+/* The map menu reuses only the suitcase; the full inventory retains its catalog. */
+.inventory.menu-layout {
+  grid-template-areas: 'bag' 'items';
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A compact available-items strip below the course backpack in the menu. The menu panel already
+   scrolls, so the strip never scrolls on its own: it shows a page of whole rows and pages the rest. */
+.menu-layout .pool {
+  flex: none;
+  min-height: 0;
+  contain: none;
+  overflow: visible;
+  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  padding: var(--space-2);
+  gap: var(--space-3);
+  justify-items: start;
+  border-top: 0;
+}
+
+/* Full screen: the message of a backpack with no items fills the list and sits in its middle. */
+.inventory:not(.menu-layout) .pool:has(> .empty) {
+  display: flex;
+  flex-direction: column;
+}
+
+.inventory:not(.menu-layout) .pool .empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.menu-layout .catalog-flat {
+  display: block;
+  min-width: 0;
+}
+
+.catalog-flat-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+/* The item movements panel of the design. Its header and footer are the kit's; what the design
+   changes goes here. TODO(ui-kit#591): the drawer does not let its body padding, its backdrop or its
+   shadow be set, so they are overridden from outside. */
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .tpi-drawer-head h2 {
+  line-height: 1.5rem;
+}
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .tpi-drawer-head p {
+  color: var(--tpi-text-secondary);
+  line-height: normal;
+}
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .tpi-drawer-body {
+  gap: 0;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+}
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .tpi-drawer-foot {
+  align-items: center;
+  min-height: 4.125rem;
+}
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .backdrop {
+  background: color-mix(in srgb, black 45%, transparent);
+  backdrop-filter: none;
+}
+
+/* ui-review: fixed in the kit (ui-kit#591), pending release */
+.ledger-drawer ::ng-deep .panel {
+  background: var(--tpi-surface);
+  border: var(--border-width) solid var(--tpi-border);
+
+  /* ui-review: the side panel needs more lift than the card shadow of the kit */
+  box-shadow: -8px 0 32px color-mix(in srgb, black 25%, transparent);
+}

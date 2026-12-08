@@ -1,0 +1,322 @@
+:host {
+  display: block;
+}
+
+/* As tall as its host, so the wallet can match the XP cell with the card beside it. */
+.strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: 100%;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.res {
+  --c: var(--text-primary);
+  --cf: var(--text-primary);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 0 var(--space-3);
+  align-content: center;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.res:last-child {
+  border-right: 0;
+}
+
+.res.active {
+  background: color-mix(in srgb, var(--cf) 11%, transparent);
+  box-shadow: inset 0 -3px 0 var(--cf);
+}
+
+.lives {
+  --c: var(--accent-danger);
+  --cf: var(--accent-danger-fill);
+}
+
+.xp {
+  --c: var(--accent-primary);
+  --cf: var(--accent-primary-fill);
+}
+
+/* LLM's credits: a colour of their own, so they never read as coins (gold) or XP. */
+.ai {
+  --c: var(--accent-secondary);
+  --cf: var(--accent-secondary-fill);
+}
+
+/* The name of the resource and its value, one under the other, measure as much as the icon. */
+.res-ico {
+  display: flex;
+  grid-row: 1 / span 2;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--c);
+  background: color-mix(in srgb, var(--cf) 16%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--cf) 45%, transparent);
+  border-radius: var(--radius-control);
+}
+
+.res-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/*
+ * The filter link sits on the right, centered in the cell and out of the flow, so the name and
+ * the value stay as tall as the icon beside them.
+ */
+.res-top :is(generic-button, a[genericButton]) {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  transform: translateY(-50%);
+}
+
+/*
+ * The name of the resource and its help button, side by side. It never shrinks: on a narrow
+ * screen the filter link goes to the next line instead of overlapping the help button.
+ */
+.res-name {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.res-k {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.res-v {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.res-num {
+  margin: 0;
+  color: var(--c);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.res-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+/*
+ * The XP cell: the icon, the name over the total, a rule, the level (its amount and bar over the
+ * level line) and the filter link on the right. A row of its own instead of the grid of the other
+ * cells, and it wraps on narrow cells: the level goes under the total and the link after it.
+ */
+.res.xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.res.xp .res-ico {
+  flex-shrink: 0;
+}
+
+.xp-total {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Capped in the component ("999.999+"); a single line that is cut rather than overflowing. */
+.xp-total .res-num {
+  overflow: hidden;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The level, after a rule, takes the room the total and the link leave. */
+.xp-body {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--border-width) solid var(--border-subtle);
+}
+
+/* The amount beside the bar while both fit; on a narrow cell the bar goes under the amount
+   instead of running out of the cell. */
+.xp-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+.xp-amount {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.xp-amount b {
+  color: var(--text-primary);
+}
+
+.xp-bar {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.xp-level {
+  font-size: var(--fs-small);
+}
+
+.xp-link {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+/*
+ * From 1200px the three cells share one thin row: the icon, the name over the value and the link
+ * on the right, centred in the height of the cell. `display: contents` lets the name and the link
+ * of `.res-top` take their own cells of the grid. The kit link inherits the font of its host, so
+ * the host sets the smaller size. Under 1200px there is no room for the three links side by side,
+ * so each cell takes a thin row of its own (see the end of the file).
+ */
+@media (width >= 1200px) {
+  /* The XP has more to show: its cell takes a larger share of the strip. */
+  .strip:has(.ai) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .strip:not(:has(.ai)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+
+  .res {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .res-top {
+    display: contents;
+  }
+
+  /*
+   * The name may wrap ("Créditos / de IA") rather than run under the link. Only the cells with a
+   * .res-top use this grid: the XP cell is a flex row, so its name and link are left out here.
+   */
+  .res-top .res-name {
+    flex-shrink: 1;
+    grid-row: 1;
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .res:not(.xp) > :last-child {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .res-top :is(generic-button, a[genericButton]) {
+    position: static;
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    align-self: center;
+    font-size: var(--fs-small);
+    transform: none;
+  }
+
+  /* The link of the XP closes its flex row; it only takes the smaller size of the other links. */
+  .xp-link {
+    font-size: var(--fs-small);
+  }
+
+  /* One row, always: the level gives way before the total and the link do. */
+  .res.xp {
+    flex-wrap: nowrap;
+  }
+
+  .xp-body {
+    flex: 1 1 0;
+  }
+
+  .xp-amount {
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+/* Laptop widths: the same row, tighter, so the level of the XP keeps some room. */
+@media (width >= 1200px) and (width < 1440px) {
+  .res {
+    column-gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .res.xp {
+    column-gap: var(--space-3);
+  }
+
+  .res-ico {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .res-num {
+    font-size: var(--fs-lead);
+  }
+
+  .xp-body {
+    padding-inline-start: var(--space-3);
+  }
+}
+
+/* Under 1200px each cell is a thin row of its own, across the strip, with its link on the right. */
+@media (width < 1200px) {
+  .strip {
+    grid-auto-flow: row;
+  }
+
+  .res {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .res:last-child {
+    border-bottom: 0;
+  }
+}

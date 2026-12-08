@@ -1,0 +1,96 @@
+@startuml
+title Subasta: oferta, mejora, ganador, perdedor y cancelación
+
+participant "Mercado" as M
+queue "accounting.events" as K
+participant "HoldCommandsInboundHandler\n+ HoldEventListener\n+ HoldCommandParser" as L
+participant "HoldCommandProcessor" as HP
+participant "CommandReplyProcessor" as CR
+participant "HoldTransactionServiceImpl" as HT
+database "student_accounts\ncoin_holds" as DB
+participant "LedgerWriteService" as LW
+database "outbox_events" as O
+
+note over M, O : Cada postor tiene un solo hold por subasta, con orderId = id de la subasta.\nCada comando corre en la transacción READ COMMITTED de CommandReplyProcessor (idempotencia por eventId,\nrespuesta en el outbox con key studentId:courseId del postor), como en la compra directa.
+
+== Oferta (alumno A y alumno B, cada uno con su hold) ==
+M -> K : HOLD_CREATE_REQUESTED\n(orderId, AUCTION_BID, amount, ttlSeconds)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Create)
+HP -> CR : process(...)
+activate CR
+CR -> HT : createHold(...)
+HT -> DB : lock de la cuenta (FOR UPDATE)
+HT -> DB : ¿ya hay hold de esta cuenta para la orden?\n(en cualquier estado)
+HT -> HT : saldo disponible >= amount\n(si no, INSUFFICIENT_BALANCE)
+HT -> HT : ttlSeconds > 0 y no más de 16 días\n(si no, INVALID_TTL)
+HT -> DB : INSERT coin_hold PENDING\nexpiresAt = ahora + ttlSeconds
+HT -> DB : reservedBalance += amount
+CR -> O : INSERT HOLD_CREATED
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_CREATED (holdId, expiresAt)
+
+== Mejora de la oferta de A ==
+M -> K : HOLD_INCREASE_REQUESTED\n(holdId, newTotalAmount)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Increase)
+HP -> CR : process(...)
+activate CR
+CR -> HT : increaseHold(holdId, newTotalAmount)
+HT -> DB : lock de la cuenta y después del hold
+HT -> HT : AUCTION_BID o COLLECTIVE_PURCHASE,\nPENDING y newTotalAmount > amount
+HT -> HT : saldo disponible >= diferencia\n(si no, INSUFFICIENT_BALANCE)
+HT -> DB : amount = newTotalAmount (setea, no suma)\nreservedBalance += diferencia
+note right of HT : expiresAt no cambia: para estirarlo\nMercado manda HOLD_EXPIRY_EXTEND_REQUESTED
+CR -> O : INSERT HOLD_INCREASED
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_INCREASED
+
+== Cierre: gana A ==
+M -> K : HOLD_CONFIRM_REQUESTED (holdId de A)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Confirm)
+HP -> CR : process(...)
+activate CR
+CR -> HT : confirmHold(holdId)
+HT -> DB : lock de la cuenta y después del hold
+HT -> HT : PENDING y sin vencer\n(si venció, INVALID_HOLD_STATE)
+HT -> DB : totalBalance -= amount\nreservedBalance -= amount
+HT -> LW : appendDebitEntry(AUCTION_WIN_DEBIT)
+LW -> DB : INSERT coins_ledgers
+LW -> O : INSERT BALANCE_DEBITED
+HT -> DB : hold COMMITTED
+CR -> O : INSERT HOLD_CONFIRMED
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_CONFIRMED
+
+== Cierre: pierde B ==
+M -> K : HOLD_RELEASE_REQUESTED\n(holdId de B, AUCTION_LOST)
+K -> L : onCommand(envelope)
+L -> HP : process(context, Release)
+HP -> CR : process(...)
+activate CR
+CR -> HT : releaseHold(holdId, AUCTION_LOST)
+HT -> DB : lock de la cuenta y después del hold
+HT -> DB : reservedBalance -= amount\nhold RELEASED (AUCTION_LOST)
+note right of HT : sin asiento: liberar nunca debita
+CR -> O : INSERT HOLD_RELEASED
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : HOLD_RELEASED
+
+== Variante: Mercado cancela la subasta ==
+loop un comando por cada postor
+  M -> K : HOLD_RELEASE_REQUESTED\n(holdId, AUCTION_CANCELLED)
+  K -> M : HOLD_RELEASED (mismo camino que el perdedor)
+end
+note over M, HT : Accounting no libera por orden: un hold que Mercado no nombra\nqueda PENDING hasta que lo libera el job de vencimiento (HOLD_EXPIRED).
+
+@enduml

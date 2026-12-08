@@ -1,0 +1,33 @@
+@if (!compact()) {
+  <app-list-filter-bar [label]="'accounting.inventory.filters.bar' | t" [total]="total()" hideCount>
+    <generic-search-field
+      search
+      [label]="'accounting.inventory.filters.search' | t"
+      [placeholder]="'accounting.inventory.search' | t"
+      [clearLabel]="'accounting.movements.clearSearch' | t"
+      [value]="filters().query"
+      (valueChange)="filtersChange.emit({ query: $event })"
+    />
+    <generic-filter
+      filters
+      class="filter"
+      showLabel
+      [label]="'common.filters.regionLabel' | t"
+      [groups]="groups()"
+      [value]="selection()"
+      [clearLabel]="'common.filters.clearSelection' | t"
+      (valueChange)="select($event)"
+    />
+    <generic-select
+      end
+      class="sort"
+      variant="listbox"
+      [ariaLabel]="'accounting.inventory.filters.sortLabel' | t"
+      [options]="sortChoices()"
+      [value]="sort()"
+      (valueChange)="sortChange.emit($event)"
+    />
+  </app-list-filter-bar>
+}
+
+<ng-content />

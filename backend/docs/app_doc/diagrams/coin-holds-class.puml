@@ -1,0 +1,140 @@
+@startuml
+title Holds de monedas: clases principales
+
+package "controllers.coinholds" {
+  class CoinHoldQueryController {
+    + hold(holdId): CoinHoldStatusResponse
+  }
+  class CoinHoldAccountController {
+    + myHolds(courseId): ActiveCoinHoldsResponse
+    + holds(courseId, studentId): ActiveCoinHoldsResponse
+  }
+}
+
+package "listeners / entrada de comandos" {
+  class HoldCommandsInboundHandler
+  class HoldEventListener {
+    + onCommand(envelope)
+  }
+  class HoldCommandParser
+  class HoldCommandProcessor {
+    + process(context, command)
+    + reject(context, target, rejection)
+  }
+}
+
+package "services.coinholds" {
+  interface HoldTransactionService {
+    + createHold(studentId, courseId, orderId, orderType, amount, ttlSeconds): CoinHoldEntity
+    + increaseHold(holdId, newTotalAmount): CoinHoldEntity
+    + confirmHold(holdId): CoinHoldEntity
+    + releaseHold(holdId, releaseReason): CoinHoldEntity
+    + chargeCollectiveContribution(holdId, settlement): CoinHoldEntity
+  }
+  interface CoinHoldQueryService
+  interface CoinHoldExpirationService {
+    + expireHold(holdId): boolean
+  }
+}
+
+package "services.impl.coinholds" {
+  class HoldTransactionServiceImpl
+  class CoinHoldQueryServiceImpl
+  class CoinHoldExpirationServiceImpl
+  class CoinHoldExpirationScheduler {
+    + expireDueHolds(): CoinHoldExpirationRun
+  }
+  class CoinHoldDeactivationAdapter {
+    + releaseForDeactivation(lockedAccount, context)
+  }
+  class CoinHoldEventWriter
+  class CoinHoldMetrics
+}
+
+package "entity.coinholds" {
+  class CoinHoldEntity {
+    - id: UUID
+    - accountId: UUID
+    - studentId: String
+    - courseId: String
+    - orderId: String
+    - orderType: HoldOrderType
+    - amount: BigDecimal
+    - status: HoldStatus
+    - expiresAt: Instant
+    - releaseReason: HoldReleaseReason
+    + {static} create(owner, order, expiresAt, user)
+    + increaseTo(newTotal, user)
+    + commit(user)
+    + release(reason, user)
+    + isExpiredAt(now): boolean
+  }
+  enum HoldStatus {
+    PENDING
+    COMMITTED
+    RELEASED
+  }
+  enum HoldOrderType {
+    DIRECT_PURCHASE
+    AUCTION_BID
+    COLLECTIVE_PURCHASE
+  }
+  enum HoldReleaseReason {
+    AUCTION_LOST
+    AUCTION_CANCELLED
+    AUCTION_BID_WITHDRAWN
+    PURCHASE_NOT_COMPLETED
+    COLLECTIVE_GOAL_NOT_REACHED
+    COLLECTIVE_CANCELLED
+    COLLECTIVE_LATE_CONTRIBUTION
+    TTL_EXPIRED
+    ACCOUNT_DEACTIVATED
+  }
+}
+
+interface CoinHoldRepository <<repositories.coinholds>> {
+  + lockById(id)
+  + findByAccountAndOrder(accountId, orderId)
+  + lockPendingByAccount(accountId)
+  + findExpiredPendingIds(now, limit)
+}
+
+interface AccountAccessService <<services.accounts>>
+interface AccountCoinReservationsPort <<services.accounts.ports>>
+interface LedgerWriteService <<services.coins>>
+class CommandReplyProcessor <<services.messaging>>
+class AuditLogger <<services.audit>>
+
+HoldCommandsInboundHandler --> HoldEventListener
+HoldEventListener --> HoldCommandParser
+HoldEventListener --> HoldCommandProcessor
+HoldCommandProcessor --> CommandReplyProcessor : transacciones e idempotencia
+HoldCommandProcessor --> HoldTransactionService
+HoldCommandProcessor --> AuditLogger
+HoldCommandProcessor --> CoinHoldMetrics
+
+HoldTransactionServiceImpl ..|> HoldTransactionService
+HoldTransactionServiceImpl --> AccountAccessService : lock de la cuenta primero
+HoldTransactionServiceImpl --> CoinHoldRepository
+HoldTransactionServiceImpl --> LedgerWriteService : debitan confirmHold\ny chargeCollectiveContribution
+
+CoinHoldQueryServiceImpl ..|> CoinHoldQueryService
+CoinHoldQueryController --> CoinHoldQueryService
+CoinHoldAccountController --> CoinHoldQueryService
+
+CoinHoldExpirationScheduler --> CoinHoldExpirationService
+CoinHoldExpirationScheduler --> CoinHoldMetrics
+CoinHoldExpirationServiceImpl ..|> CoinHoldExpirationService
+CoinHoldExpirationServiceImpl --> CoinHoldEventWriter : HOLD_EXPIRED
+CoinHoldExpirationServiceImpl --> AuditLogger
+
+CoinHoldDeactivationAdapter ..|> AccountCoinReservationsPort
+CoinHoldDeactivationAdapter --> CoinHoldEventWriter : HOLD_RELEASED
+CoinHoldDeactivationAdapter --> AuditLogger
+
+CoinHoldRepository --> CoinHoldEntity
+CoinHoldEntity --> HoldStatus
+CoinHoldEntity --> HoldOrderType
+CoinHoldEntity --> HoldReleaseReason
+
+@enduml

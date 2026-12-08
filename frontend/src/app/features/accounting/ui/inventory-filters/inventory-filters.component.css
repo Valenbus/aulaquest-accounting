@@ -1,0 +1,183 @@
+/* Side by side with the backpack the card is as tall as it, so this fills what the card leaves, and
+   it leaves a little room under the title of the card, before the search. */
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+/* The search, filter and sort controls share one line while they fit; when the column is narrow
+   they wrap instead of running past the divider into the equipped items panel. */
+:host ::ng-deep .filter-bar .controls {
+  flex-wrap: wrap;
+}
+
+:host ::ng-deep .filter-bar .search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+:host ::ng-deep .filter-bar .clear {
+  flex: 0 0 auto;
+}
+
+/* The order takes what its longest label needs ("Ordenar por: Menos usos restantes", 232px with its
+   padding and arrow), so the search gives it that room and no choice is cut. */
+.sort {
+  flex: 0 0 auto;
+  width: 14.5rem;
+  max-width: 15rem;
+  align-self: center;
+  min-width: 0;
+}
+
+@media (width <= 640px) {
+  :host ::ng-deep .filter-bar .controls {
+    flex-wrap: wrap;
+  }
+
+  .sort {
+    width: 100%;
+  }
+}
+
+/* The order select and its menu below follow the Sober design of the Figma, so they are Sober only:
+   Arcade keeps the kit's own select, as the panel of the filters does (styles.css). */
+
+/* TODO(ui-kit#597): the order select of the design is lighter than the kit control: the fill is the
+   surface of the theme and the text is 13px semibold. It keeps the 38px of the search and the
+   filters button next to it. The border stays the kit's control border: the softer one of the
+   design reads only 1.6:1 against the fill, under the 3:1 a control border needs (WCAG 1.4.11). */
+
+/* ui-review: fixed in the kit (ui-kit#597), pending release */
+:host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-trigger {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  background: var(--tpi-surface);
+}
+
+/* TODO(ui-kit#597): the menu of the order select (listbox) is not the one of the design. The design has
+   a white menu (the theme surface on dark) with 12px corners, 8px of air and 4px between options;
+   each option is 14px with 12px of padding, and the chosen one is semibold on a tint of the
+   primary colour with its check on the right, in the primary colour. */
+
+/* ui-review: fixed in the kit (ui-kit#597), pending release */
+:host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-listbox {
+  /* As wide as its longest option, never narrower than the button, so no option breaks in two. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: max-content;
+  min-width: 100%;
+  max-width: min(60ch, 90vw);
+  padding: var(--space-2);
+  background: var(--menu-surface);
+  border-radius: var(--radius-card);
+
+  /* ui-review: a floating menu needs more lift than the card shadow of the kit */
+  box-shadow: 0 8px 24px color-mix(in srgb, black 18%, transparent);
+}
+
+/* The button of the order fills the row on a narrow screen, so a menu wider than it would run past
+   the right edge: it hangs from the right edge of the button instead, where the kit hangs it from
+   the left. */
+@media (width < 30rem) {
+  /* ui-review: fixed in the kit (ui-kit#597), pending release */
+  :host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-listbox {
+    inset-inline: auto 0;
+  }
+}
+
+/* ui-review: fixed in the kit (ui-kit#597), pending release */
+:host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-option {
+  padding: var(--space-3);
+  font-size: var(--fs-ui);
+}
+
+/* ui-review: fixed in the kit (ui-kit#597), pending release */
+:host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-option[aria-selected='true'] {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent-primary-fill) 10%, transparent);
+}
+
+/* ui-review: fixed in the kit (ui-kit#597), pending release */
+:host-context([data-appearance='sober']) .sort ::ng-deep .tpi-select-option .tpi-select-check {
+  order: 1;
+  color: var(--tpi-primary);
+}
+
+/* TODO(ui-kit#588): GenericFilter with showLabel does not look like the "Filtros" button of the design.
+   It sizes itself with --control-height, --control-padding-x and --control-bg, which the kit only
+   defines inside its form controls, so out here it would be 24px tall, with no padding. It also
+   fills the button (the design leaves it clear), draws no arrow and uses a thinner icon. They get
+   the kit sizes here and the rest is set to the design: the control border, a semibold label, the
+   1.67px strokes and the 16px arrow, which turns when the panel opens. */
+.filter {
+  --count-size: 1.25rem;
+  --control-height: 38px;
+  --control-padding-x: 12px;
+  --control-bg: transparent;
+
+  flex: 0 0 auto;
+}
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label {
+  border-color: var(--border-control);
+  font-weight: 600;
+}
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label generic-icon svg {
+  stroke-width: 2.22;
+}
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label::after {
+  width: 1rem;
+  height: 1rem;
+  background: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='black' stroke-width='1.66667' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  transition: transform 150ms ease;
+  content: '';
+}
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label.is-open::after {
+  transform: rotate(180deg);
+}
+
+/* The number of active filters appears between the label and the arrow and would make the button
+   grow. With none yet, its room (the 20px circle and the 8px gap) stays free before the arrow, so
+   the button is the same width with or without the number. */
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label:not(:has(.count))::after {
+  margin-inline-start: calc(var(--count-size) + var(--space-2));
+}
+
+/* TODO(ui-kit#588): with filters on, the kit floats a red 16px badge on the corner of the button. The
+   design puts the number inside it, in a 20px circle of the primary colour between the label and
+   the arrow (Figma FilterButton, "activos"). */
+
+/* ui-review: fixed in the kit (ui-kit#588), pending release */
+.filter ::ng-deep .trigger.has-label .count {
+  position: static;
+  inset: auto;
+  inline-size: var(--count-size);
+  block-size: var(--count-size);
+  color: var(--on-accent-primary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  background: var(--accent-primary-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* ui-review: fixed in the kit (ui-kit#588), pending release */
+  .filter ::ng-deep .trigger.has-label::after {
+    transition: none;
+  }
+}

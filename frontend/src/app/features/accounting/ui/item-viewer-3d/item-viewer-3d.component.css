@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.viewer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* With a model the canvas takes the mouse, so the student can turn the item. */
+.viewer.with-model .scene {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.viewer.with-model .scene:active {
+  cursor: grabbing;
+}
+
+/* The picture of the item stands over the center of the platform and floats over it. */
+.picture {
+  position: absolute;
+  bottom: 26%;
+  left: 50%;
+  width: 58%;
+  filter: drop-shadow(0 0.75rem 0.75rem color-mix(in srgb, black 55%, transparent));
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picture {
+    animation: float 4s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+
+  50% {
+    transform: translate(-50%, -4%);
+  }
+}
+
+/* No WebGL: the platform as a flat ellipse with its rings, under the picture. */
+.viewer.flat::before {
+  position: absolute;
+  bottom: 12%;
+  left: 10%;
+  width: 80%;
+  height: 24%;
+  border: 2px solid var(--accent-primary);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent-secondary-fill) 45%, transparent),
+    var(--bg-surface-alt)
+  );
+  box-shadow:
+    0 0 0.75rem color-mix(in srgb, var(--accent-primary) 60%, transparent),
+    inset 0 0 0 0.4rem color-mix(in srgb, var(--accent-danger-fill) 35%, transparent);
+  content: '';
+}

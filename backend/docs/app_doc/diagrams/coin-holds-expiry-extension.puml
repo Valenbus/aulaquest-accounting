@@ -1,0 +1,51 @@
+@startuml
+title Extensión del vencimiento de una orden (subasta o meta colectiva)
+
+participant "Mercado" as M
+queue "accounting.events" as K
+participant "HoldCommandsInboundHandler\n+ HoldEventListener\n+ HoldCommandParser" as L
+participant "HoldExpiryExtensionProcessor" as XP
+participant "HoldCommandProcessor\n+ CommandReplyProcessor" as CR
+participant "HoldExpiryExtensionServiceImpl" as XS
+database "processed_events" as PE
+database "student_accounts\ncoin_holds" as DB
+database "outbox_events" as O
+
+M -> K : HOLD_EXPIRY_EXTEND_REQUESTED\n(courseId, orderId, newExpiresAt)
+K -> L : onCommand(envelope)
+L -> XP : process(context, ExpiryExtend)
+XP -> CR : processReplying(...)\nkey de la respuesta: courseId:orderId
+activate CR
+note right of CR : transacción READ COMMITTED de CommandReplyProcessor
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> XS : extendExpiry(courseId, orderId, newExpiresAt)
+XS -> XS : trunca newExpiresAt a microsegundos\n(DATETIME(6): repetir el pedido no cambia nada)
+XS -> XS : futura y dentro del tope más grande\n(63 días; si no, INVALID_TTL)
+XS -> DB : holds PENDING de (courseId, orderId), sin lock
+loop por cada hold AUCTION_BID o COLLECTIVE_PURCHASE\n(los DIRECT_PURCHASE ni se bloquean)
+  XS -> DB : lock de su cuenta (una vez por cuenta)
+  XS -> DB : lock del hold; sigue si todavía está PENDING
+end
+XS -> XS : vuelve a leer el reloj con los locks tomados:\nse queda con los que no vencieron
+note right of XS : uno que venció mientras esperaba un lock\nes del job de vencimiento: no se revive
+XS -> XS : cada hold contra el tope de su tipo\n(16 días subasta, 63 meta; si no, INVALID_TTL)
+XS -> XS : ningún hold se acortaría\n(si uno solo se acorta, INVALID_TTL para toda la orden)
+XS -> DB : expiresAt = newExpiresAt en todos\n(saldos y ledger sin cambios)
+XS --> CR : holds extendidos, ordenados por id\n(la lista puede ser vacía: no es un rechazo)
+CR -> O : INSERT HOLDS_EXPIRY_EXTENDED\n(key courseId:orderId)
+CR -> PE : guarda la respuesta
+CR -> CR : commit
+deactivate CR
+note over XP : auditoría HOLD_EXPIRY_EXTEND (sale con el commit)\nmétrica expiry_extend / applied
+O -> K : relay publica
+K -> M : HOLDS_EXPIRY_EXTENDED\n(correlationId, orderId, holdIds extendidos)
+
+== Rechazo (por ejemplo, INVALID_TTL) ==
+XS -[#red]-> CR : InvalidHoldExpirationException
+CR -> CR : HoldCommandProcessor.processReplying\nla traduce a INVALID_TTL
+note right of CR : se revierte la transacción del intento:\nningún hold cambió
+CR -> O : en una transacción nueva:\nHOLD_REJECTED (INVALID_TTL), key courseId:orderId
+O -> K : relay publica
+K -> M : HOLD_REJECTED
+
+@enduml

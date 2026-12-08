@@ -1,0 +1,59 @@
+@if (loading()) {
+  <div
+    class="state"
+    role="status"
+    aria-busy="true"
+    [attr.aria-label]="'accounting.itemLedger.loading' | t"
+  >
+    <generic-skeleton variant="text" [lines]="5" />
+  </div>
+} @else if (error()) {
+  <generic-empty-state
+    role="status"
+    [title]="'accounting.movements.loadErrorTitle' | t"
+    [description]="'accounting.movements.loadErrorDescription' | t"
+  >
+    <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+      {{ 'accounting.errors.retry' | t }}
+    </generic-button>
+  </generic-empty-state>
+} @else if (entries().length === 0) {
+  <p class="empty">{{ 'accounting.itemLedger.empty' | t }}</p>
+} @else {
+  <!-- The latest five only; the footer of the panel opens the full list. -->
+  <ul class="list" [attr.aria-label]="'accounting.itemLedger.title' | t">
+    @for (movement of latest(); track movement.id) {
+      <li class="row">
+        <span class="ico" [class]="movement.resource" aria-hidden="true">
+          @if (movement.resource === 'xp') {
+            <generic-icon name="star" [size]="22" />
+          } @else {
+            <generic-item-icon
+              [kind]="art(movement).kind"
+              [tier]="art(movement).tier"
+              [size]="22"
+            />
+          }
+        </span>
+        <div class="main">
+          <p class="name">{{ movement.title }}</p>
+          <p class="meta">{{ meta(movement) }}</p>
+        </div>
+        <span class="amount">
+          @for (part of parts(movement); track part.id) {
+            <app-resource-amount
+              class="part"
+              [amount]="part.amount"
+              [resource]="part.resource"
+              [art]="part.item?.art"
+              [unit]="unit(part)"
+            />
+          }
+          @if (unchanged(movement)) {
+            <span class="unchanged">{{ 'accounting.movements.unchanged' | t }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}

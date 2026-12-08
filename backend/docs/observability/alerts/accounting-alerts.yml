@@ -1,0 +1,136 @@
+# Reglas de alerta de Accounting (#511, OBS-08), en el formato de rule_files de Prometheus.
+# La plataforma todavia no tiene reglas ni Alertmanager: para usarlas, tpi-system-compose tiene que
+# copiar este archivo y declararlo en rule_files de monitoring/prometheus.yml (ver metrics.md, "Alertas").
+# job="accounting-service" es el nombre que le pone el scrape "eureka" de tpi-system-compose (el
+# nombre de la app en minusculas); un contenedor local por docker-labels usa el de su contenedor.
+# Cada metrica accounting_* que se nombra aca la controla GrafanaDashboardTest
+# (alertRulesNamePublishedMetrics): un renombre rompe el build.
+groups:
+  - name: accounting-money
+    rules:
+      - alert: AccountingReconciliationDiscrepancy
+        expr: >-
+          sum(increase(accounting_coins_reconciliation_discrepancies_total{job="accounting-service"}[1d]))
+          + sum(increase(accounting_lives_reconciliation_discrepancies_total{job="accounting-service"}[1d]))
+          + sum(increase(accounting_accounts_reserved_reconciliation_discrepancies_total{job="accounting-service"}[1d]))
+          > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Una conciliacion encontro cuentas que no cuadran"
+          description: >-
+            La conciliacion de monedas, la de vidas o el diagnostico de reservados encontro al menos una
+            cuenta descuadrada en las ultimas 24 horas. Buscar en los logs COINS_RECONCILIATION_DISCREPANCY,
+            LIVES_RECONCILIATION_* o RESERVED_RECONCILIATION_DISCREPANCY. Nada se corrige solo: una
+            correccion de monedas es una COINS_REVERSAL pedida por un ADMIN.
+      # El gauge vale 0 hasta la primera corrida de cada pod: sin el "> 0" la alerta saltaria
+      # despues de cada deploy, hasta las 04:xx del dia siguiente.
+      - alert: AccountingReconciliationNotRunning
+        expr: >-
+          (time() - max(accounting_coins_reconciliation_last_run_seconds{job="accounting-service"}) > 93600
+            and max(accounting_coins_reconciliation_last_run_seconds{job="accounting-service"}) > 0)
+          or (time() - max(accounting_lives_reconciliation_last_run_seconds{job="accounting-service"}) > 93600
+            and max(accounting_lives_reconciliation_last_run_seconds{job="accounting-service"}) > 0)
+          or (time() - max(accounting_accounts_reserved_reconciliation_last_run_seconds{job="accounting-service"}) > 93600
+            and max(accounting_accounts_reserved_reconciliation_last_run_seconds{job="accounting-service"}) > 0)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Una conciliacion no corre hace mas de 26 horas"
+          description: >-
+            Las conciliaciones corren una vez por dia (04:00, 04:30 y 04:45 UTC). Sin corridas no se ve un
+            descuadre. Solo mira un pod que ya corrio alguna vez: uno que se reinicia antes de cada corrida
+            no la dispara, y eso se ve en las corridas del dashboard.
+      # runFailed() tambien mueve el gauge last_run, asi que NotRunning no ve una conciliacion que
+      # falla todos los dias (por ejemplo, sin permiso de SELECT): esta regla si.
+      - alert: AccountingReconciliationFailed
+        expr: >-
+          sum(increase(accounting_coins_reconciliation_runs_total{job="accounting-service", result="failed"}[1d]))
+          + sum(increase(accounting_lives_reconciliation_runs_total{job="accounting-service", result="failed"}[1d]))
+          + sum(increase(accounting_accounts_reserved_reconciliation_runs_total{job="accounting-service", result="failed"}[1d]))
+          > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Una conciliacion termino con una falla"
+          description: >-
+            La conciliacion de monedas, la de vidas o el diagnostico de reservados fallo al menos una vez en
+            las ultimas 24 horas, asi que ese dia no se vio ningun descuadre. Buscar el ERROR de la corrida en
+            los logs del dominio (permiso de SELECT, timeout de la consulta o base caida).
+      - alert: AccountingArchiveStuck
+        expr: max(accounting_accounts_archive_pending_cohorts{job="accounting-service"}) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Una cohorte no termina de archivarse"
+          description: >-
+            Una cuenta no se puede archivar y la cohorte sigue PENDING (la revision corre cada 5 minutos, asi que se ve con ese atraso): rechaza matriculas y la cuenta
+            trabada sigue activa. El ERROR "Account ... remains pending while archiving cohort ..." dice cual.
+  - name: accounting-messaging
+    rules:
+      - alert: AccountingDeadLetter
+        expr: sum by (topic, reason) (increase(accounting_messaging_dlt_total{job="accounting-service"}[15m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mensajes de {{ $labels.topic }} en el DLT ({{ $labels.reason }})"
+          description: >-
+            En operacion normal ningun mensaje termina en el DLT. retries_exhausted es una falla tecnica que
+            se repitio en todos los intentos; malformed y rejected son mensajes que no se van a poder
+            procesar. En challenges.events, un CHALLENGE_COMPLETED se reprocesa antes de 48 h desde el
+            cierre (app.challenges.stale-reservations.closed-margin, #589): pasado ese plazo el job de
+            reservas trabadas ya libero la vida y los items, y el cierre se liquida tarde (#588): las
+            monedas y la vida se asientan igual, pero un item o un escudo que el alumno gasto mientras
+            tanto ya no se puede gastar. Ver docs/runbooks/dlt-y-reprocesamiento.md.
+      - alert: AccountingOutboxDelayed
+        expr: max(accounting_messaging_outbox_oldest_pending_age_seconds{job="accounting-service"}) > 300
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El outbox tiene filas sin publicar hace mas de 5 minutos"
+          description: >-
+            Las respuestas a Mercado y Motor y los eventos de Accounting salen por el outbox. El umbral es el
+            mismo que el DELAYED del health (accounting.messaging.outbox-health-max-pending-age).
+  - name: accounting-dependencies
+    rules:
+      - alert: AccountingDependencyCircuitOpen
+        # Over a window: in a long outage the circuit is half-open (gauge 0) for a
+        # moment every 15 s, and a single scrape at 0 would reset the 5 minutes.
+        expr: max by (target) (max_over_time(accounting_gateway_circuit_open{job="accounting-service"}[1m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Accounting dejo de llamar a {{ $labels.target }}"
+          description: >-
+            El circuito de ese servicio abrio una y otra vez durante 5 minutos: fallo o tardo demasiado y
+            Accounting responde 503 con Retry-After a todo lo que depende de el, sin llamarlo. En un servicio que
+            se llama poco el circuito puede quedar semiabierto (gauge en 0) y la alerta se apaga aunque siga
+            caido: mirar tambien result="unavailable" en el panel "Llamadas a otros servicios" y el estado del
+            servicio en la plataforma.
+  - name: accounting-service
+    rules:
+      - alert: AccountingCriticalLog
+        expr: sum by (domain) (increase(accounting_logs_critical_total{job="accounting-service"}[10m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Log CRITICAL en el dominio {{ $labels.domain }}"
+          description: >-
+            Un ERROR que empieza con "CRITICAL:" marca un estado que no deberia existir (logs.md, "Niveles").
+            Buscar la linea en los logs del dominio.
+      - alert: AccountingReservationRejectedUnexpectedly
+        expr: >-
+          sum by (reason) (increase(accounting_challenges_reservations_total{job="accounting-service",
+          result="rejected", reason!~"insufficient_lives|reservation_in_progress"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Reservas de desafio rechazadas por {{ $labels.reason }}"
+          description: >-
+            Este contador muestra el motivo exacto con el que Accounting rechazo la reserva. insufficient_lives
+            es normal y reservation_in_progress es transitorio (un lock ocupado: 503 con Retry-After, que Motor
+            atiende por su texto); cualquier otro motivo merece mirarse.

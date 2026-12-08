@@ -1,0 +1,93 @@
+@startuml
+title Meta colectiva: cobro en lote, rechazo y lote ya cobrado
+
+participant "Mercado" as M
+queue "accounting.events" as K
+participant "CollectiveChargeInboundHandler\n+ CollectiveChargeListener\n+ CollectiveChargeCommandParser" as L
+participant "CollectiveChargeProcessor" as CP
+participant "ChargedGoalFinder" as F
+participant "CommandReplyProcessor" as CR
+participant "CollectiveChargeServiceImpl\n+ HoldTransactionServiceImpl" as CS
+database "processed_events" as PE
+database "student_accounts\ncoin_holds" as DB
+participant "LedgerWriteService" as LW
+database "outbox_events" as O
+
+note over M, O : Cada aporte es un hold COLLECTIVE_PURCHASE de su alumno, todos con el mismo orderId (la meta).\nUn HOLD_CONFIRM_REQUESTED suelto sobre un aporte se rechaza con INVALID_ORDER_TYPE:\nla meta se cobra solo en lote, todo o nada. Corre en la transacción READ COMMITTED de CommandReplyProcessor.
+
+== Cobro del lote ==
+M -> K : COLLECTIVE_PURCHASE_CONFIRM_REQUESTED\n(courseId, orderId, expectedHoldIds,\nexpectedTotalAmount, settlement)
+K -> L : onCommand(envelope)
+L -> CP : process(context, command)
+CP -> CR : process(...)
+activate CR
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> CP : apply()
+CP -> F : ¿la meta ya se cobró con este mismo lote?
+F -> DB : holds COMMITTED de (courseId, orderId), sin lock
+F --> CP : no
+CP -> CP : no más holds que el tope\n(app.holds.collective.max-batch-size = 200;\nsi no, BATCH_TOO_LARGE)
+loop por cada hold de expectedHoldIds (lectura sin lock)
+  CP -> DB : findById(holdId)
+  CP -> CP : existe, COLLECTIVE_PURCHASE, de esta orden,\nPENDING y sin vencer (si no, HOLD_SET_MISMATCH)
+end
+CP -> CP : la suma coincide con expectedTotalAmount\n(si no, HOLD_SET_MISMATCH)
+CP -> CP : ordena por cuenta y después por hold\n(dos lotes nunca se traban entre sí)
+loop por cada aporte, en ese orden
+  CP -> CS : chargeOne(holdId, settlement)
+  CS -> DB : lock de la cuenta y después del hold
+  CS -> CS : sigue PENDING y sin vencer\n(si cambió, HOLD_SET_MISMATCH)
+  CS -> DB : totalBalance -= amount\nreservedBalance -= amount
+  CS -> LW : appendDebitEntry(COLLECTIVE_PURCHASE_DEBIT\no COLLECTIVE_FORFEIT_DEBIT, según settlement)
+  LW -> DB : INSERT coins_ledgers
+  LW -> O : INSERT BALANCE_DEBITED
+  CS -> DB : hold COMMITTED
+end
+CP -> CP : lo cobrado coincide con expectedTotalAmount\n(defensa; si no, HOLD_SET_MISMATCH)
+CP --> CR : COLLECTIVE_PURCHASE_CONFIRMED\n(holdIds en el orden del cobro, total)
+note right of CP : auditoría COLLECTIVE_PURCHASE_CONFIRM SUCCESS\ncon settlement, cantidad y monto (sale con el commit)
+CR -> O : INSERT COLLECTIVE_PURCHASE_CONFIRMED\n(key courseId:orderId)
+CR -> PE : guarda la respuesta
+CR -> CR : commit (todos los aportes juntos)
+deactivate CR
+O -> K : relay publica
+K -> M : COLLECTIVE_PURCHASE_CONFIRMED
+
+== Rechazo (por ejemplo, HOLD_SET_MISMATCH) ==
+CP -[#red]-> CR : HoldCommandRejectedException
+note right of CR : se revierte la transacción del intento:\nnadie paga y los aportes siguen PENDING
+CR -> CP : rejectionReply(...), en una transacción nueva
+CP -> F : si es HOLD_SET_MISMATCH: ¿otro lote de la meta\nya la cobró mientras este esperaba los locks?
+alt sí: la meta quedó cobrada con este mismo lote
+  CP --> CR : COLLECTIVE_PURCHASE_CONFIRMED del primer cobro
+else no
+  CP --> CR : COLLECTIVE_PURCHASE_REJECTED (reason, detalle)
+end
+CR -> O : INSERT la respuesta (key courseId:orderId)
+O -> K : relay publica
+K -> M : COLLECTIVE_PURCHASE_REJECTED o _CONFIRMED\n(con un rechazo, Mercado corrige y reintenta con otro eventId)
+
+== Lote ya cobrado, pedido otra vez con otro eventId (HU134) ==
+M -> K : COLLECTIVE_PURCHASE_CONFIRM_REQUESTED\n(mismo lote, otro eventId)
+K -> L : onCommand(envelope)
+L -> CP : process(context, command)
+CP -> CR : process(...)
+activate CR
+CR -> PE : registerIfAbsent(eventId) = 1
+CR -> CP : apply()
+CP -> F : ¿la meta ya se cobró con este mismo lote?
+F -> DB : holds COMMITTED de la orden y\ntipo de débito de cada uno en coins_ledgers
+F -> F : mismos holdIds, mismo total\ny mismo settlement que el primer cobro
+F --> CP : sí: holdIds (en el orden del cobro) y total
+note right of CP : no cobra nada otra vez\nauditoría COLLECTIVE_PURCHASE_CONFIRM\nDUPLICATE, reason ALREADY_CHARGED
+CP --> CR : COLLECTIVE_PURCHASE_CONFIRMED del primer cobro,\ncon eventId nuevo y el correlationId de este comando
+CR -> O : INSERT COLLECTIVE_PURCHASE_CONFIRMED\n(key courseId:orderId)
+CR -> PE : guarda la respuesta
+CR -> CR : commit
+deactivate CR
+O -> K : relay publica
+K -> M : COLLECTIVE_PURCHASE_CONFIRMED
+
+note over M, O : Un lote que difiere del primer cobro (otros holds, otro total u otro settlement) no es un reenvío:\nsigue el camino normal y termina en HOLD_SET_MISMATCH, porque sus aportes ya no están PENDING.\nEl mismo eventId nunca llega acá: CommandReplyProcessor reenvía la respuesta guardada.
+
+@enduml

@@ -1,0 +1,60 @@
+@if (failed()) {
+  <generic-callout
+    tone="danger"
+    density="compact"
+    [title]="'accounting.staffEconomy.totals.failed' | t"
+  >
+    <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+      {{ 'common.actions.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else {
+  <!-- Each stat reads its label before its value: "Movimientos 237, Acreditados +21.050…", after
+       the balance when there is one. -->
+  <ul class="totals">
+    @if (balance() !== undefined) {
+      <li>
+        <generic-stat
+          layout="inline"
+          appearance="plain"
+          [label]="'accounting.staffEconomy.totals.balance' | t"
+          [value]="count(balance() ?? null)"
+        />
+      </li>
+    }
+    <li>
+      <generic-stat
+        layout="inline"
+        appearance="plain"
+        [label]="'accounting.staffEconomy.totals.movements' | t"
+        [value]="count(movements())"
+      />
+    </li>
+    <li>
+      <generic-stat
+        layout="inline"
+        appearance="plain"
+        tone="success"
+        [label]="'accounting.staffEconomy.totals.earned' | t"
+        [value]="signed(earned(), '+')"
+      />
+    </li>
+    <li>
+      <generic-stat
+        layout="inline"
+        appearance="plain"
+        tone="danger"
+        [label]="'accounting.staffEconomy.totals.spent' | t"
+        [value]="signed(spent(), '−')"
+      />
+    </li>
+    <li>
+      <generic-stat
+        layout="inline"
+        appearance="plain"
+        [label]="'accounting.staffEconomy.totals.net' | t"
+        [value]="signed(net())"
+      />
+    </li>
+  </ul>
+}

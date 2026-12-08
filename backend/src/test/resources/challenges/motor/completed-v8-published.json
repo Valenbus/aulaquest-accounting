@@ -1,0 +1,15 @@
+{
+  "event_id": "6f1c2b0e-8d4a-4a53-9f55-0b6f0c1d2e3f",
+  "event_type": "CHALLENGE_COMPLETED",
+  "event_version": 1,
+  "timestamp": "2026-10-11T20:59:58Z",
+  "producer": "tema-03-challenges-service",
+  "payload": {
+    "resources": { "coins": 10.0, "xp": 50, "add_live": false, "subtract_live": false, "active_item": [] },
+    "id_user": "44444444-4444-4444-4444-444444444444",
+    "id_course": "22222222-2222-2222-2222-222222222222",
+    "id_attempt": "55555555-5555-5555-5555-555555555555",
+    "challenge_type": "NORMAL",
+    "result": { "status": "APPROVED", "score": 85 }
+  }
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Logs de Accounting (Log4j2). Reglas en docs/observability/logs.md.
+
+    - Salida por consola: en la plataforma son los logs de Docker. Sin JSON hasta
+      que haya un agregador de logs.
+    - Cada linea lleva traceId, spanId y requestId, que salen del MDC ("-" si falta).
+    - El mensaje y los valores del MDC pasan por %enc{...}{CRLF}: un salto de linea
+      que venga de afuera (un header, un campo de un evento) no puede falsear una linea.
+      El mensaje de una excepcion y su stack trace NO se escapan: ocupan varias lineas.
+    - La auditoria lleva su nivel ademas de la marca AUDIT: un CRITICAL sale como ERROR.
+    - Los niveles no se definen aca: van en application.properties (logging.level.*),
+      para poder cambiarlos por perfil o por variable de entorno.
+-->
+<Configuration status="WARN">
+    <Properties>
+        <Property name="CORRELATION">[traceId=%enc{%equals{%X{traceId}}{}{-}}{CRLF} spanId=%enc{%equals{%X{spanId}}{}{-}}{CRLF} requestId=%enc{%equals{%X{requestId}}{}{-}}{CRLF}]</Property>
+        <Property name="LINE">%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${CORRELATION} [%t] %c{1.} : %enc{%m}{CRLF}%n%xEx</Property>
+        <Property name="AUDIT_LINE">%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level AUDIT ${CORRELATION} : %enc{%m}{CRLF}%n%xEx</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="CONSOLE" target="SYSTEM_OUT" follow="true">
+            <PatternLayout pattern="${LINE}"/>
+        </Console>
+        <!-- La auditoria sale por su propio appender, marcada AUDIT, para poder filtrarla
+             (y mandarla a otro destino el dia que haga falta) sin tocar el resto. -->
+        <Console name="AUDIT" target="SYSTEM_OUT" follow="true">
+            <PatternLayout pattern="${AUDIT_LINE}"/>
+        </Console>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="accounting.audit" level="INFO" additivity="false">
+            <AppenderRef ref="AUDIT"/>
+        </Logger>
+        <Root level="WARN">
+            <AppenderRef ref="CONSOLE"/>
+        </Root>
+    </Loggers>
+</Configuration>

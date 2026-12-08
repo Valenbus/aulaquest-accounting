@@ -1,0 +1,213 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+/* The title and its help button, side by side. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+}
+
+.title generic-icon {
+  color: var(--accent-primary-fill);
+}
+
+.subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.subhead .muted {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The backpack rows, drawn like the inventory compartments: one per scope, three slots each. */
+.compartments {
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg-surface-alt) 70%, var(--bg-app));
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.compartment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.compartment + .compartment {
+  border-top: 2px dashed var(--border-subtle);
+}
+
+.comp-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.comp-label small {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+/* The marker of the scope and the name of the row, as the rows of the backpack draw them. */
+.comp-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.comp-name {
+  margin: 0;
+  color: var(--tpi-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+}
+
+/*
+ * The scope marker of the kit item tile (`.tpi-item-tile::before`): the kit `tpi-scope-*` class
+ * gives its colour and shape (square, circle or triangle).
+ * TODO(ui-kit): the kit has no standalone scope marker, only the one inside the item tile.
+ */
+.scope-mark {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--scope-color);
+  clip-path: var(--scope-shape, none);
+}
+
+/* On an equipped slot it sits in the top-left corner, like on the tiles of the backpack. */
+.tile-mark {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-start: var(--space-1);
+  width: var(--space-2);
+  height: var(--space-2);
+}
+
+.bag-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Every equipped unit glows in the colour of its scope, as the available items of the inventory
+   tab do: a ring with a soft halo that breathes, behind the slot. */
+.glow[data-glow='general'] {
+  --glow-color: var(--accent-gold-fill);
+}
+
+.glow[data-glow='practice'] {
+  --glow-color: var(--accent-danger-fill);
+}
+
+.glow[data-glow='theory'] {
+  --glow-color: var(--accent-success-fill);
+}
+
+.glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.glow::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 2px var(--glow-color),
+    0 0 8px 1px color-mix(in srgb, var(--glow-color) 55%, transparent);
+  pointer-events: none;
+  content: '';
+  animation: scope-glow 2s ease-in-out infinite;
+}
+
+@keyframes scope-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow::after {
+    animation: none;
+  }
+}
+
+.reserved {
+  margin-top: var(--space-2);
+}
+
+/* A unit in use fades like in the inventory; its "En uso" mark stays at full contrast. */
+.in-use generic-item-icon,
+.in-use app-item-icon-3d {
+  opacity: 0.6;
+}
+
+.in-use-mark {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--space-1));
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  /* Over the frame of the slot, not under its border. */
+  z-index: 1;
+}
+
+/* Mercado on the left, Ver inventario on the right, at the bottom of the card. */
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+}

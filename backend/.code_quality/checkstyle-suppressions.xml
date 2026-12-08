@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+
+<!DOCTYPE suppressions PUBLIC
+        "-//Puppy Crawl//DTD Suppressions 1.1//EN"
+        "http://www.puppycrawl.com/dtds/suppressions_1_1.dtd">
+
+<suppressions>
+    <suppress files="[\\/]target[\\/]" checks="." />
+    <suppress files="[\\/]build[\\/]" checks="." />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MagicNumber" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MultipleStringLiterals" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MissingJavadocMethod" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MissingJavadocType" />
+    <suppress files=".+Application\.java" checks="UncommentedMain" />
+    <suppress files="[\\/]CoinsLedgerEntryEntity\.java$" checks="ParameterNumber" />
+
+    <!-- Person 1 uses records, JPA entities and Spring-managed beans. Their public
+         contracts are documented at interface level; these checks otherwise demand
+         boilerplate comments and final classes that are incompatible with those frameworks. -->
+    <suppress files=".*[\\/]accounts[\\/].*\.java"
+              checks="JavadocVariable|MissingJavadocMethod|DesignForExtension|JavadocMethod|JavadocType" />
+    <suppress files=".*[\\/]configs[\\/](GatewayIdentityFilter|SecurityConfig)\.java"
+              checks="JavadocVariable|MissingJavadocMethod|DesignForExtension|JavadocMethod|JavadocType" />
+    <suppress files=".*[\\/]exceptions[\\/](BadRequestException|BusinessException|GlobalExceptionHandler|ResourceNotFoundException)\.java"
+              checks="JavadocVariable|MissingJavadocMethod|DesignForExtension|JavadocMethod|JavadocType" />
+
+</suppressions>

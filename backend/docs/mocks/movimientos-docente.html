@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock · Programacion Iv · Movimientos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root, :root[data-theme="light"]{
+    --bg-app:#f2f4f7; --bg-surface:#ffffff; --bg-surface-alt:#e8ecf1;
+    --border-subtle:#cbd5e1; --border-control:#64748b;
+    --text-primary:#0f172a; --text-secondary:#334155; --text-muted:#475569;
+    --accent-primary:#0284c7; --accent-primary-text:#0369a1;
+    --accent-secondary:#7c3aed; --accent-gold:#b45309; --accent-gold-fill:#92400e;
+    --accent-danger:#e11d48; --accent-danger-fill:#be123c; --accent-success:#047857;
+    --focus-glow:#0284c7; --pink:#db2777;
+    --res-coins:#b45309; --res-lives:#e11d48; --res-items:#7c3aed; --res-catalog:#0369a1;
+    --overlay:rgb(15 23 42 / 38%);
+  }
+  :root[data-theme="dark"]{
+    --bg-app:#0f1117; --bg-surface:#161922; --bg-surface-alt:#1e222d;
+    --border-subtle:#2a303c; --border-control:#7c8696;
+    --text-primary:#f8fafc; --text-secondary:#cbd5e1; --text-muted:#94a3b8;
+    --accent-primary:#38bdf8; --accent-primary-text:#38bdf8;
+    --accent-secondary:#a78bfa; --accent-gold:#eab308; --accent-gold-fill:#eab308;
+    --accent-danger:#f43f5e; --accent-danger-fill:#f43f5e; --accent-success:#10b981;
+    --focus-glow:#38bdf8; --pink:#ec4899;
+    --res-coins:#eab308; --res-lives:#f43f5e; --res-items:#a78bfa; --res-catalog:#38bdf8;
+    --overlay:rgb(0 0 0 / 55%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg-app);color:var(--text-primary);line-height:1.5;-webkit-font-smoothing:antialiased;font-size:14px}
+  :focus-visible{outline:3px solid var(--focus-glow);outline-offset:2px}
+  .mono{font-variant-numeric:tabular-nums}
+  .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--text-muted)}
+  .hidden{display:none !important}
+
+  /* ===== Top bar ===== */
+  .topbar{display:flex;align-items:center;gap:8px;padding:12px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border-subtle);position:sticky;top:0;z-index:10}
+  .crumbs{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)}
+  .crumbs a{color:var(--text-muted);text-decoration:none}
+  .crumbs .sep{opacity:.5}.crumbs .cur{color:var(--text-primary);font-weight:600}.crumbs .home{color:var(--text-secondary)}
+  .topbar .spacer{flex:1}
+  .ib{border:0;background:none;color:var(--text-secondary);font-size:17px;cursor:pointer;padding:6px;border-radius:8px}
+  .ib:hover{background:var(--bg-surface-alt)}
+  .userchip{display:flex;align-items:center;gap:9px;padding:4px 8px;border-radius:10px;cursor:pointer}
+  .userchip:hover{background:var(--bg-surface-alt)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-secondary);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+  .userchip .nm{font-size:13px;font-weight:600;line-height:1.15}.userchip .rl{font-size:12px;color:var(--text-muted);line-height:1.15}
+  .mock-badge{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--accent-gold-fill);border:1px solid var(--accent-gold);border-radius:999px;padding:3px 10px}
+  .tema{border:1px solid var(--border-control);background:var(--bg-surface);color:var(--text-secondary);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
+
+  .shell{max-width:1240px;margin:0 auto;padding:22px 32px 48px}
+
+  /* ===== Tarjeta de curso (fiel) ===== */
+  .course-card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;margin-bottom:22px;overflow:hidden}
+  .cc-body{padding:18px 20px 14px}
+  .cc-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .cc-dot{width:12px;height:12px;border-radius:50%;background:var(--pink)}
+  .cc-title{font-size:22px;font-weight:700}.cc-info{color:var(--text-muted);cursor:help}
+  .badge-active{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--accent-success) 16%,transparent);color:var(--accent-success);border:1px solid var(--accent-success);border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600}
+  .cc-actions{margin-left:auto;display:flex;gap:10px}
+  .btn-adv{border:1px solid var(--accent-gold);background:none;color:var(--accent-gold);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+  .btn-outline{border:1px solid var(--border-control);background:none;color:var(--text-secondary);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+  .cc-desc{color:var(--text-muted);margin:10px 0;font-size:14px}
+  .cc-meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--text-secondary);font-size:13px}
+  .cc-meta span{display:inline-flex;gap:7px;align-items:center}.cc-meta .i{opacity:.7}
+  .cc-tags{margin-top:10px;font-size:13px;display:flex;gap:14px}.cc-tags a{color:var(--accent-primary-text);text-decoration:none}
+  .cc-tabs{display:flex;gap:4px;padding:0 10px;border-top:1px solid var(--border-subtle);overflow-x:auto}
+  .cc-tabs button{appearance:none;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text-muted);padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  .cc-tabs button:hover{color:var(--text-secondary)}
+
+  /* ===== Mercado (fiel; Análisis → Movimientos) ===== */
+  .section-label{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--text-muted);text-transform:uppercase;margin:4px 2px 10px}
+  .mkt-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border-subtle);margin-bottom:16px;overflow-x:auto}
+  .mkt-tabs button{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--text-muted);padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .mkt-tabs button[aria-selected="true"]{color:var(--accent-primary-text);border-bottom-color:var(--accent-primary)}
+
+  /* Economía/Ranking a la derecha */
+  .subnav{display:flex;justify-content:flex-end;gap:6px;margin-bottom:14px}
+  .subnav button{appearance:none;border:1px solid var(--border-subtle);background:var(--bg-surface);font:inherit;font-weight:600;font-size:13px;color:var(--text-muted);padding:8px 16px;border-radius:999px;cursor:pointer}
+  .subnav button[aria-selected="true"]{color:#fff;background:var(--accent-primary);border-color:var(--accent-primary)}
+
+  h1{font-size:20px;margin-bottom:2px}.page-sub{color:var(--text-muted);font-size:13px}
+  .head-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+  .period{margin-left:auto;display:flex;gap:8px;align-items:center}
+  select,input[type="text"],input[type="date"]{font:inherit;font-size:13px;color:var(--text-primary);background:var(--bg-surface);border:1px solid var(--border-control);border-radius:6px;padding:7px 10px}
+
+  /* ===== Layout tabla + aside ===== */
+  .econ-grid{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:20px;align-items:start}
+  @media(max-width:980px){.econ-grid{grid-template-columns:1fr}}
+  .econ-main{min-width:0}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .toolbar .search{flex:1;min-width:200px;position:relative}
+  .toolbar .search input{width:100%;padding-left:32px}
+  .toolbar .search::before{content:"🔍";position:absolute;left:10px;top:7px;font-size:13px;opacity:.6}
+
+  .table-wrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;overflow:hidden}
+  thead th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);background:var(--bg-surface-alt);padding:11px 14px;border-bottom:1px solid var(--border-subtle);white-space:nowrap}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--border-subtle);font-size:14px}
+  tbody tr:last-child td{border-bottom:0}
+  #rows tr{cursor:pointer}
+  #rows tr:hover, #rows tr.sel{background:var(--bg-surface-alt)}
+  #rows tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent-primary)}
+  .chev{color:var(--text-muted);text-align:right;width:28px;font-size:16px}
+  #rows tr:hover .chev{color:var(--accent-primary-text)}
+  .amt{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .amt.pos{color:var(--accent-success)}.amt.neg{color:var(--accent-danger-fill)}.amt.zero{color:var(--text-muted)}
+  .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+  .chip.credit{background:color-mix(in srgb,var(--accent-success) 16%,transparent);color:var(--accent-success);border-color:var(--accent-success)}
+  .chip.purchase{background:color-mix(in srgb,var(--accent-primary) 14%,transparent);color:var(--accent-primary-text);border-color:var(--accent-primary)}
+  .chip.auction{background:color-mix(in srgb,var(--res-items) 18%,transparent);color:var(--res-items);border-color:var(--res-items)}
+  .chip.goal{background:color-mix(in srgb,var(--res-coins) 20%,transparent);color:var(--res-coins);border-color:var(--res-coins)}
+  .chip.life{background:color-mix(in srgb,var(--res-lives) 16%,transparent);color:var(--res-lives);border-color:var(--res-lives)}
+  .chip.item{background:color-mix(in srgb,var(--res-items) 16%,transparent);color:var(--res-items);border-color:var(--res-items)}
+  .chip.adjust{background:color-mix(in srgb,var(--accent-gold) 14%,transparent);color:var(--accent-gold);border-color:var(--accent-gold)}
+  .chip.reversal{background:var(--bg-surface-alt);color:var(--text-secondary);border-color:var(--border-control)}
+  .chip.st-ok{background:color-mix(in srgb,var(--accent-success) 14%,transparent);color:var(--accent-success);border-color:var(--accent-success)}
+  .chip.st-rev{background:color-mix(in srgb,var(--accent-danger) 12%,transparent);color:var(--accent-danger-fill);border-color:var(--accent-danger)}
+  .reverted-mark{font-size:11px;color:var(--accent-danger-fill);margin-left:6px;font-weight:600}
+  .legajo{color:var(--text-muted);font-size:12px}.empty{text-align:center;color:var(--text-muted);padding:28px}
+  .pager{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--text-muted)}
+  .pager button{border:1px solid var(--border-control);background:var(--bg-surface);border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--text-secondary)}
+  .note{font-size:12px;color:var(--text-muted);background:var(--bg-surface-alt);border:1px dashed var(--border-control);border-radius:8px;padding:10px 12px;margin:14px 0}
+  .ext-banner{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--accent-secondary) 14%,transparent);border:1px solid var(--accent-secondary);color:var(--accent-secondary);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+  .hint{font-size:12px;color:var(--text-muted);margin:-2px 2px 10px}
+
+  /* ===== Aside cards ===== */
+  .aside-title{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--text-muted);text-transform:uppercase;margin:0 2px 10px}
+  .aside-card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-left:3px solid var(--rc,var(--border-control));border-radius:12px;padding:13px 15px;margin-bottom:14px}
+  .aside-card h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:8px}
+  .aside-card h3 .hdot{width:10px;height:10px;border-radius:50%;background:var(--rc)}
+  .aside-card h3 .tag{font-size:11px;color:var(--text-muted);font-weight:500;margin-left:auto}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-subtle)}
+  .srow:last-of-type{border-bottom:0}
+  .srow .sl{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-secondary);min-width:0}
+  .srow .sl .i{width:18px;text-align:center;flex-shrink:0}
+  .srow .sv{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  .srow .sv.good{color:var(--accent-success)}.srow .sv.bad{color:var(--accent-danger-fill)}.srow .sv.res{color:var(--rc)}.srow .sv.warn{color:var(--accent-danger-fill)}
+  .aside-foot{display:flex;justify-content:flex-end;margin-top:9px}
+  .aside-link{font-size:12px;color:var(--accent-primary-text);text-decoration:underline;cursor:pointer;background:none;border:0;font-family:inherit;padding:0}
+
+  /* ===== Ayuda contextual: patrón app-help-hint del front (una "i" que abre 1 a 3 pasos) ===== */
+  .help{display:inline-grid;place-items:center;min-width:24px;min-height:24px;border:0;background:none;padding:0;cursor:pointer;vertical-align:middle}
+  .help .glyph{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--accent-primary);color:var(--accent-primary-text);font:700 10px/13px Georgia,serif;text-align:center}
+  .help:hover .glyph{background:color-mix(in srgb,var(--accent-primary) 15%,transparent)}
+  .hint-pop{position:absolute;z-index:30;width:280px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0 / 22%);padding:16px 20px 12px}
+  .hint-pop h4{font-size:14px;font-weight:700;margin:0 24px 8px 0}
+  .hint-pop p{font-size:13px;color:var(--text-secondary);min-height:3.2em}
+  .hint-pop .x{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--text-muted);font-size:16px;cursor:pointer;border-radius:6px;padding:2px 7px}
+  .hint-pop .foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+  .hint-pop .dots{display:flex;gap:5px}.hint-pop .dots i{width:6px;height:6px;border-radius:50%;background:var(--border-subtle)}
+  .hint-pop .dots i.on{background:var(--accent-primary)}
+  .hint-pop .nav button{border:0;background:none;color:var(--text-secondary);cursor:pointer;font-size:14px;padding:2px 8px;border-radius:6px}
+  .hint-pop .nav button:disabled{opacity:.35;cursor:default}
+  /* ===== Detalle desplegable en la fila (patrón de wallet-movements) ===== */
+  .more{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--accent-primary-text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:4px 6px;border-radius:6px;white-space:nowrap}
+  .more:hover{background:var(--bg-surface)}
+  .more .chev{display:inline-block;transition:transform .15s}
+  .more[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  #rows tr.open > td{background:var(--bg-surface-alt);border-bottom-color:transparent}
+  #rows tr.open > td:first-child{box-shadow:inset 3px 0 0 var(--accent-primary)}
+  #rows tr.detail-row{cursor:default}
+  #rows tr.detail-row:hover{background:none}
+  #rows tr.detail-row > td{background:var(--bg-surface-alt);padding:4px 14px 16px 17px;box-shadow:inset 3px 0 0 var(--accent-primary)}
+  .detail{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+  .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 24px;flex:1;min-width:240px}
+  .fields dt,.amount-field dt{font-size:12px;color:var(--text-muted)}
+  .fields dd{font-size:14px;font-weight:600;color:var(--text-primary);margin-top:2px}
+  .amount-field{text-align:right}
+  .amount-field dd{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+  .detail .linked{grid-column:1/-1;font-size:13px;color:var(--text-secondary)}
+  .flash > td{animation:flash 1.2s ease}
+  @keyframes flash{0%{background:color-mix(in srgb,var(--accent-primary) 25%,transparent)}100%{background:var(--bg-surface-alt)}}
+</style>
+</head>
+<body>
+  <!-- ======================= TOP BAR (fiel) ======================= -->
+  <div class="topbar">
+    <nav class="crumbs" aria-label="breadcrumb">
+      <a class="home" href="#">⌂ Inicio</a><span class="sep">›</span>
+      <a href="#">Cursos</a><span class="sep">›</span>
+      <a href="#">Programacion Iv</a><span class="sep">›</span>
+      <a href="#">Mercado</a><span class="sep">›</span>
+      <span class="cur">Movimientos</span>
+    </nav>
+    <div class="spacer"></div>
+    <button class="ib" title="Mensajes">💬</button>
+    <button class="ib" title="Notificaciones">🔔</button>
+    <div class="userchip">
+      <div class="avatar">PT</div>
+      <div><div class="nm">Profesor1 T.</div><div class="rl">Profesor</div></div>
+      <span style="color:var(--text-muted)">▾</span>
+    </div>
+    <span class="mock-badge">MOCK · PROTOTIPO</span>
+    <button class="tema" id="themeBtn">◐ Tema</button>
+  </div>
+
+  <div class="shell">
+    <!-- ======================= TARJETA DE CURSO (fiel) ======================= -->
+    <div class="course-card">
+      <div class="cc-body">
+        <div class="cc-title-row">
+          <span class="cc-dot"></span><span class="cc-title">Programacion Iv</span>
+          <span class="cc-info" title="Información del curso">ⓘ</span>
+          <span class="badge-active">✓ Activo</span>
+          <div class="cc-actions"><button class="btn-adv">☆ Modo Aventura</button><button class="btn-outline">Administrar curso ▾</button></div>
+        </div>
+        <div class="cc-desc">ProgramacionProgramacionProgramacionProgramacion</div>
+        <div class="cc-meta">
+          <span><span class="i">🕒</span> 29/10/2026 — 28/02/2027</span>
+          <span><span class="i">🏢</span> Presencial</span>
+          <span><span class="i">🕒</span> Horario: 08:00 a 14:00</span>
+          <span><span class="i">👥</span> Equipo docente: Profesor1 Tpi (tú)</span>
+        </div>
+        <div class="cc-tags"><a href="#">#programacion</a><a href="#">#progra</a></div>
+      </div>
+      <div class="cc-tabs">
+        <button>📁 General</button><button>🏠 Resumen</button><button>👤 Participantes</button>
+        <button>✓ Asistencias</button><button>☆ Calificaciones</button><button title="Mercado">🪙</button>
+      </div>
+    </div>
+
+    <!-- ======================= MERCADO DEL CURSO ======================= -->
+    <div class="section-label">Mercado del curso</div>
+    <nav class="mkt-tabs" aria-label="Mercado">
+      <button>Tienda</button><button>Metas colaborativas</button><button>Subastas</button>
+      <button>Cofres</button><button aria-selected="true">Movimientos</button>
+    </nav>
+
+    <!-- Economía / Ranking a la derecha -->
+    <nav class="subnav" role="tablist">
+      <button role="tab" aria-selected="true" data-screen="economia">Economía</button>
+      <button role="tab" aria-selected="false" data-screen="ranking">Ranking</button>
+    </nav>
+
+    <!-- ===================== PANTALLA ECONOMÍA (una sola pantalla) ===================== -->
+    <section id="screen-economia">
+      <div class="head-row">
+        <div><h1>Economía del curso</h1><div class="page-sub">Toda la actividad de monedas, vidas e ítems de la cohorte</div></div>
+        <div class="period">
+          <label style="font-size:13px;color:var(--text-muted)">Período</label>
+          <select><option>Este mes</option><option>Esta semana</option><option>Toda la cursada</option><option>Personalizado…</option></select>
+          <button class="tema">⟳</button>
+        </div>
+      </div>
+
+      <div class="econ-grid">
+        <div class="econ-main">
+          <div class="toolbar">
+            <div class="search"><input type="text" id="q" placeholder="Buscar alumno por nombre o legajo…" /></div>
+            <select id="typeSel">
+              <option value="">Todos los tipos</option>
+              <option value="coins">Monedas (todas)</option>
+              <option value="market">Compras de Mercado</option>
+              <option value="challenge">Desafíos</option>
+              <option value="purchase">Compra directa</option>
+              <option value="auction">Subasta</option>
+              <option value="goal">Meta colectiva</option>
+              <option value="life">Vidas</option>
+              <option value="item">Ítems</option>
+              <option value="reversal">Reversiones</option>
+            </select>
+            <input type="date" aria-label="Desde" /><input type="date" aria-label="Hasta" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Alumno</th><th>Tipo</th><th>Detalle</th><th style="text-align:right">Monto</th><th><span class="hidden">Detalle</span></th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager"><button>‹</button><span>1 de 18</span><button>›</button><span>· 10 / pág</span></div>
+        </div>
+
+        <aside>
+          <div class="aside-title">Resumen del período</div>
+          <div class="aside-card" style="--rc:var(--res-coins)">
+            <h3><span class="hdot"></span>Monedas</h3>
+            <div class="srow"><span class="sl"><span class="i">🪙</span>En circulación</span><span class="sv res">12.450</span></div>
+            <div class="srow"><span class="sl"><span class="i">📈</span>Ganadas</span><span class="sv good">18.200</span></div>
+            <div class="srow"><span class="sl"><span class="i">📉</span>Gastadas <button class="help" data-help="spent" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></span><span class="sv bad">5.750</span></div>
+            <div class="srow"><span class="sl"><span class="i">🔒</span>Reservadas <button class="help" data-help="reserved" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></span><span class="sv">1.020</span></div>
+            <div class="srow"><span class="sl"><span class="i">📊</span>Promedio por alumno</span><span class="sv">296</span></div>
+            <div class="aside-foot"><button class="aside-link" data-filter="coins">Ver movimientos de monedas →</button></div>
+          </div>
+          <div class="aside-card" style="--rc:var(--res-lives)">
+            <h3><span class="hdot"></span>Vidas</h3>
+            <div class="srow"><span class="sl"><span class="i">❤️</span>Perdidas <button class="help" data-help="lost" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></span><span class="sv res">87</span></div>
+            <div class="srow"><span class="sl"><span class="i">📊</span>Promedio por alumno</span><span class="sv">2,1</span></div>
+            <div class="srow"><span class="sl"><span class="i">⚠️</span>Alumnos sin vidas</span><span class="sv warn">4</span></div>
+            <div class="aside-foot"><button class="aside-link" data-filter="life">Ver movimientos de vidas →</button></div>
+          </div>
+          <div class="aside-card" style="--rc:var(--res-items)">
+            <h3><span class="hdot"></span>Ítems <button class="help" data-help="items" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></h3>
+            <div class="srow"><span class="sl"><span class="i">📦</span>Disponibles</span><span class="sv res">58</span></div>
+            <div class="srow"><span class="sl"><span class="i">🛡️</span>Equipados</span><span class="sv">41</span></div>
+            <div class="srow"><span class="sl"><span class="i">⏳</span>En uso en un desafío</span><span class="sv">3</span></div>
+            <div class="srow"><span class="sl"><span class="i">✅</span>Consumidos</span><span class="sv">19</span></div>
+            <div class="srow"><span class="sl"><span class="i">🚫</span>Revocados</span><span class="sv bad">1</span></div>
+            <div class="aside-foot"><button class="aside-link" data-filter="item">Ver movimientos de ítems →</button></div>
+          </div>
+          <div class="aside-card" style="--rc:var(--res-catalog)">
+            <h3><span class="hdot"></span>Catálogo <button class="help" data-help="catalog" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></h3>
+            <div class="srow"><span class="sl"><span class="i">🏷️</span>Ofertas</span><span class="sv">12</span></div>
+            <div class="srow"><span class="sl"><span class="i">✅</span>Activas</span><span class="sv good">8</span></div>
+            <div class="srow"><span class="sl"><span class="i">👥</span>Unidades vendidas</span><span class="sv">143</span></div>
+            <div class="srow"><span class="sl"><span class="i">🪙</span>Monedas gastadas <button class="help" data-help="catalogSpent" aria-label="Qué significa" aria-expanded="false"><span class="glyph">i</span></button></span><span class="sv">5.400</span></div>
+            <div class="aside-foot"><button class="aside-link" data-filter="market">Ver compras de Mercado →</button></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== PANTALLA RANKING ===================== -->
+    <section id="screen-ranking" class="hidden">
+      <h1>Ranking del curso</h1>
+      <div class="page-sub">Posición de cada alumno en el curso</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:52px">#</th><th>Alumno</th><th style="text-align:right">XP</th><th style="text-align:right">Nivel</th><th style="text-align:right">Vidas perdidas</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">1</td><td>Gómez, A. <span class="legajo">(45012)</span></td><td class="amt">4.820</td><td class="amt">12</td><td class="amt">3</td></tr>
+            <tr><td class="mono">2</td><td>Díaz, M. <span class="legajo">(44990)</span></td><td class="amt">4.510</td><td class="amt">11</td><td class="amt">7</td></tr>
+            <tr><td class="mono">3</td><td>Pérez, J. <span class="legajo">(45678)</span></td><td class="amt">4.510</td><td class="amt">11</td><td class="amt">9</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+<script>
+  // Una fila = un movimiento. "f" son solo datos que se pueden traer: Accounting (ledger e inventario)
+  // o el historial de ventas de Mercado (ítem de una compra directa). Nunca se muestra un id.
+  const DATA = [
+    {id:"m01",date:"12/10 14h",full:"12/10/2026 a las 14:02",name:"Pérez, J.",legajo:"45678",type:"purchase",tLabel:"Compra",detail:"Escudo ×2",amt:-200,unit:"🪙",
+      f:[["Ítem comprado","Escudo · 2 unidades"],["Saldo después","640 🪙"]]},
+    {id:"m02",date:"12/10 13h",full:"12/10/2026 a las 13:40",name:"Gómez, A.",legajo:"45012",type:"credit",tLabel:"Desafío",detail:"Desafío aprobado",amt:150,unit:"🪙",
+      f:[["Desafío","Práctico 3"],["Resultado","Aprobado"],["Saldo después","1.310 🪙"]]},
+    {id:"m13",date:"12/10 11h",full:"12/10/2026 a las 11:20",name:"Ruiz, L.",legajo:"45120",type:"adjust",tLabel:"Ajuste",detail:"Ajuste por cambio de nota",amt:-50,unit:"🪙",
+      f:[["Desafío","Práctico 1"],["Nota corregida a","Desaprobado"],["Saldo después","360 🪙"]]},
+    {id:"m03",date:"12/10 10h",full:"12/10/2026 a las 10:15",name:"Díaz, M.",legajo:"44990",type:"item",tLabel:"Ítem",detail:"Escudo usado en un desafío",amt:null,unit:"",
+      f:[["Desafío","Práctico 3"],["Ítem","Escudo"],["Cargas restantes","0 de 2"]]},
+    {id:"m04",date:"11/10 20h",full:"11/10/2026 a las 20:31",name:"Pérez, J.",legajo:"45678",type:"auction",tLabel:"Subasta",detail:"Subasta ganada",amt:-340,unit:"🪙",
+      f:[["Saldo después","840 🪙"]]},
+    {id:"m05",date:"11/10 19h",full:"11/10/2026 a las 19:05",name:"Díaz, M.",legajo:"44990",type:"life",tLabel:"Vida",detail:"Vida perdida en un desafío",amt:-1,unit:"❤",
+      f:[["Desafío","Teórico 2"],["Resultado","Desaprobado"],["Vidas después","2"]]},
+    {id:"m06",date:"10/10 09h",full:"10/10/2026 a las 09:00",name:"Gómez, A.",legajo:"45012",type:"goal",tLabel:"Meta",detail:"Aporte a una meta cumplida",amt:-500,unit:"🪙",
+      f:[["Meta colectiva","Cumplida"],["Saldo después","1.160 🪙"]]},
+    {id:"m07",date:"09/10 16h",full:"09/10/2026 a las 16:22",name:"Ruiz, L.",legajo:"45120",type:"credit",tLabel:"Desafío",detail:"Desafío aprobado",amt:80,unit:"🪙",
+      f:[["Desafío","Teórico 2"],["Resultado","Aprobado"],["Saldo después","410 🪙"]]},
+    {id:"m08",date:"08/10 18h",full:"08/10/2026 a las 18:47",name:"Pérez, J.",legajo:"45678",type:"reversal",tLabel:"Reversión",detail:"Reversión de un desafío",amt:-150,unit:"🪙",
+      f:[["Desafío","Práctico 2"],["Motivo","Entrega duplicada de otro alumno"],["Pedida por","Profesor"],["Saldo después","1.180 🪙"]],reverts:"m10"},
+    {id:"m09",date:"08/10 09h",full:"08/10/2026 a las 09:12",name:"Gómez, A.",legajo:"45012",type:"item",tLabel:"Ítem",detail:"Potenciador de monedas recibido",amt:null,unit:"",
+      f:[["Ítem","Potenciador de monedas"],["Cargas","1 de 1"]]},
+    {id:"m10",date:"07/10 10h",full:"07/10/2026 a las 10:30",name:"Pérez, J.",legajo:"45678",type:"credit",tLabel:"Desafío",detail:"Desafío aprobado",amt:150,unit:"🪙",
+      f:[["Desafío","Práctico 2"],["Resultado","Aprobado"],["Saldo después","1.330 🪙"]],revertedBy:"m08"},
+    {id:"m11",date:"05/10 18h",full:"05/10/2026 a las 18:10",name:"Ruiz, L.",legajo:"45120",type:"life",tLabel:"Vida",detail:"Vida recuperada",amt:1,unit:"❤",
+      f:[["Resultado","Aprobado"],["Vidas después","1"]]},
+    {id:"m12",date:"03/10 12h",full:"03/10/2026 a las 12:05",name:"Gómez, A.",legajo:"45012",type:"purchase",tLabel:"Compra",detail:"Escudo ×1",amt:-100,unit:"🪙",
+      f:[["Ítem comprado","Escudo · 1 unidad"],["Saldo después","1.660 🪙"]]},
+  ];
+  const GROUPS={coins:["credit","adjust","purchase","auction","goal","reversal"],market:["purchase","auction","goal"],challenge:["credit","adjust"]};
+  const byId=Object.fromEntries(DATA.map(r=>[r.id,r]));
+  const rowsEl=document.getElementById('rows'), q=document.getElementById('q'), typeSel=document.getElementById('typeSel');
+  let openId=null;
+
+  function fmtAmt(r){ if(r.amt===null) return `<span class="amt zero">—</span>`;
+    const cls=r.amt>0?'pos':(r.amt<0?'neg':'zero'); return `<span class="amt ${cls}">${r.amt>0?'+':''}${r.amt} ${r.unit}</span>`; }
+  function matchesType(r,ty){ if(!ty) return true; return GROUPS[ty]? GROUPS[ty].includes(r.type) : r.type===ty; }
+  function visible(){
+    const term=q.value.trim().toLowerCase(), ty=typeSel.value;
+    return DATA.filter(r=>(!term||r.name.toLowerCase().includes(term)||r.legajo.includes(term))&&matchesType(r,ty));
+  }
+  function detailHtml(r){
+    const status=r.revertedBy?'Revertido':'Vigente';
+    let fields=r.f.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    fields+=`<div><dt>Fecha</dt><dd>${r.full}</dd></div><div><dt>Estado</dt><dd>${status}</dd></div>`;
+    if(r.revertedBy){const o=byId[r.revertedBy];
+      fields+=`<div class="linked">Este movimiento se revirtió el ${o.full}. <button class="aside-link" data-goto="${o.id}">Ver la reversión →</button></div>`;}
+    if(r.reverts){const o=byId[r.reverts];
+      fields+=`<div class="linked">Compensa el desafío aprobado del ${o.full}. <button class="aside-link" data-goto="${o.id}">Ver el movimiento original →</button></div>`;}
+    const amount=r.amt===null?'':`<dl class="amount-field"><div><dt>Monto</dt><dd>${fmtAmt(r)}</dd></div></dl>`;
+    return `<div class="detail" id="detail-${r.id}"><dl class="fields">${fields}</dl>${amount}</div>`;
+  }
+  function render(){
+    const list=visible();
+    rowsEl.innerHTML=list.length? list.map(r=>{
+      const open=r.id===openId;
+      return `<tr data-id="${r.id}" class="${open?'open':''}">
+      <td class="mono">${r.date}</td><td>${r.name} <span class="legajo">(${r.legajo})</span></td>
+      <td><span class="chip ${r.type}">${r.tLabel}</span></td>
+      <td>${r.detail}${r.revertedBy?'<span class="reverted-mark">· revertido</span>':''}</td>
+      <td style="text-align:right">${fmtAmt(r)}</td>
+      <td style="text-align:right"><button class="more" aria-expanded="${open}" aria-controls="detail-${r.id}">Ver más <span class="chev">⌄</span></button></td></tr>`
+      + (open?`<tr class="detail-row"><td colspan="6">${detailHtml(r)}</td></tr>`:'');
+    }).join('') : `<tr><td colspan="6" class="empty">Sin movimientos para este filtro.</td></tr>`;
+  }
+  function toggle(id){ openId = openId===id? null : id; render(); }
+  function goTo(id){
+    const r=byId[id];
+    if(!visible().includes(r)){ q.value=''; typeSel.value=''; }
+    openId=id; render();
+    const tr=rowsEl.querySelector(`tr[data-id="${id}"]`);
+    tr.scrollIntoView({behavior:'smooth',block:'center'});
+    tr.classList.add('flash'); setTimeout(()=>tr.classList.remove('flash'),1200);
+    tr.querySelector('.more').focus({preventScroll:true});
+  }
+  rowsEl.addEventListener('click',e=>{
+    const go=e.target.closest('[data-goto]'); if(go){ goTo(go.dataset.goto); return; }
+    if(e.target.closest('.detail-row')) return;
+    const tr=e.target.closest('tr[data-id]'); if(tr) toggle(tr.dataset.id);
+  });
+  q.addEventListener('input',render); typeSel.addEventListener('change',render);
+
+  // ===== Cards → filtro de la tabla =====
+  document.querySelectorAll('.aside-link[data-filter]').forEach(a=>a.addEventListener('click',()=>{
+    typeSel.value=a.dataset.filter||''; openId=null; render();
+    document.querySelector('.econ-main').scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+  // ===== Economía / Ranking =====
+  document.querySelectorAll('.subnav [role="tab"]').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.subnav [role="tab"]').forEach(x=>x.setAttribute('aria-selected','false'));
+    t.setAttribute('aria-selected','true'); const s=t.dataset.screen;
+    document.getElementById('screen-economia').classList.toggle('hidden',s!=='economia');
+    document.getElementById('screen-ranking').classList.toggle('hidden',s!=='ranking');
+  }));
+  // ===== Ayuda contextual (patrón app-help-hint): textos PROPUESTOS, los aprueba la persona =====
+  const HELP={
+    spent:{t:"Gastadas",s:["Son las monedas que los alumnos gastaron en el período elegido.","Suman las compras en la tienda, las subastas ganadas y lo aportado a metas colectivas.","Si una compra se revierte, se descuenta de este total."]},
+    reserved:{t:"Reservadas",s:["Son monedas apartadas para una compra o una puja que todavía no se confirmó.","No cuentan como gastadas: si la compra no se concreta, vuelven al alumno."]},
+    lost:{t:"Vidas perdidas",s:["Son las vidas que los alumnos perdieron en el período elegido.","Si se anula un intento o la nota se corrige a aprobado, esa pérdida se descuenta."]},
+    items:{t:"Ítems",s:["Son los ítems que tienen hoy los alumnos activos, según su estado.","No dependen del período elegido: muestran cómo están ahora."]},
+    catalog:{t:"Catálogo",s:["Son las ofertas de la tienda del curso y lo que se vendió.","Cuenta desde que se abrió la tienda, sin importar el período elegido."]},
+    catalogSpent:{t:"Monedas gastadas en la tienda",s:["Son las monedas que se gastaron en la tienda del curso.","No incluye subastas ni metas colectivas, por eso puede ser menor que Gastadas."]},
+  };
+  let pop=null, popBtn=null, popStep=0;
+  function closeHint(){ if(pop){pop.remove();pop=null;} if(popBtn){popBtn.setAttribute('aria-expanded','false');popBtn.focus();popBtn=null;} }
+  function drawHint(){
+    const h=HELP[popBtn.dataset.help], n=h.s.length;
+    let html='<button class="x" aria-label="Cerrar">×</button><h4>'+h.t+'</h4><p aria-live="polite">'+h.s[popStep]+'</p>';
+    if(n>1){
+      html+='<div class="foot"><span class="dots">'+h.s.map((_,i)=>'<i class="'+(i===popStep?'on':'')+'"></i>').join('')+'</span>'
+        +'<span class="nav"><button data-d="-1" aria-label="Anterior"'+(popStep===0?' disabled':'')+'>←</button>'
+        +'<button data-d="1" aria-label="Siguiente"'+(popStep===n-1?' disabled':'')+'>→</button></span></div>';
+    }
+    pop.innerHTML=html;
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('.help');
+    if(b){
+      e.stopPropagation(); const same=b===popBtn; closeHint(); if(same) return;
+      popBtn=b; popStep=0; b.setAttribute('aria-expanded','true');
+      pop=document.createElement('div'); pop.className='hint-pop'; pop.setAttribute('role','dialog');
+      document.body.appendChild(pop); drawHint();
+      const r=b.getBoundingClientRect();
+      const left=Math.min(window.scrollX+r.left-8, window.scrollX+document.documentElement.clientWidth-296);
+      pop.style.left=Math.max(8,left)+'px'; pop.style.top=(window.scrollY+r.bottom+6)+'px';
+      return;
+    }
+    if(pop && pop.contains(e.target)){
+      if(e.target.closest('.x')){ closeHint(); return; }
+      const d=e.target.closest('[data-d]'); if(d){ popStep+=Number(d.dataset.d); drawHint(); }
+      return;
+    }
+    if(pop) closeHint();
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeHint(); });
+
+  document.getElementById('themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';});
+  render();
+</script>
+
+</body>
+</html>
